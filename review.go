@@ -11,6 +11,7 @@ import (
 	"teachess/functions/analisis"
 	"teachess/functions/bot"
 	"teachess/functions/gameplay"
+	"teachess/functions/openings"
 	"teachess/functions/storage"
 
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
@@ -23,6 +24,7 @@ type GameView struct {
 	StartFEN string                `json:"startFen"`
 	Moves    []gameplay.ReplayMove `json:"moves"`
 	Analysis *analisis.Game        `json:"analysis"` // nil si no se ha analizado
+	Opening  *openings.Opening     `json:"opening"`  // apertura reconocida
 }
 
 // AnalysisProgress se emite como evento "analysis:progress".
@@ -48,6 +50,11 @@ func (a *App) GetGame(id int64) (GameView, error) {
 		return GameView{}, err
 	}
 	v := GameView{GameSummary: rec.GameSummary, PGN: rec.PGN, StartFEN: start, Moves: moves}
+	fens := make([]string, len(moves))
+	for i, m := range moves {
+		fens[i] = m.FEN
+	}
+	v.Opening = openings.ForGame(fens)
 	if rec.Analysis != "" {
 		var g analisis.Game
 		if json.Unmarshal([]byte(rec.Analysis), &g) == nil && g.Version == analisis.Version {

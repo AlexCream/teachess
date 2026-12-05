@@ -32,7 +32,7 @@ function findKing(fen, color) {
   return null;
 }
 
-function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMoves = [], lastMove = "", inCheck = false, turn = "w", interactive = true, onMove, hintSquare = null, arrows = [] }) {
+function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMoves = [], lastMove = "", inCheck = false, turn = "w", interactive = true, onMove, hintSquare = null, arrows = [], wrongMove = "" }) {
   const [selected, setSelected] = useState(null);
   const [pendingPromo, setPendingPromo] = useState(null); // { from, to }
 
@@ -82,6 +82,10 @@ function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMo
   if (lastMove) {
     squareStyles[lastMove.slice(0, 2)] = { backgroundColor: "rgba(255, 213, 0, 0.35)" };
     squareStyles[lastMove.slice(2, 4)] = { backgroundColor: "rgba(255, 213, 0, 0.45)" };
+  }
+  if (wrongMove) {
+    squareStyles[wrongMove.slice(0, 2)] = { backgroundColor: "rgba(235, 87, 87, 0.45)" };
+    squareStyles[wrongMove.slice(2, 4)] = { backgroundColor: "rgba(235, 87, 87, 0.6)" };
   }
   if (inCheck) {
     const k = findKing(fen, turn);

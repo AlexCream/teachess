@@ -161,6 +161,9 @@ function ReviewGame({ gameId, onOpenList }) {
             {formatDate(game.createdAt)} · {game.level ? `Stockfish nivel ${game.level}` : game.name} · Jugaste con{" "}
             {game.playerColor === "b" ? "negras" : "blancas"}
           </p>
+          {game.opening && (
+            <p className="opening" title={game.opening.nameEn}>📖 {game.opening.eco} · {game.opening.name}</p>
+          )}
           <p className="status">
             <span className={`badge ${outcome.kind}`}>{outcome.text}</span> {game.reason} ({game.result})
           </p>
@@ -204,7 +207,7 @@ function ReviewGame({ gameId, onOpenList }) {
                   <CoachText text={t} />
                 </p>
               ))}
-              {am && am.class !== "best" && am.bestSan && (
+              {am && am.class !== "best" && am.bestSan && !mentions(am, am.bestSan) && (
                 <p>
                   La mejor era <strong>{figurine(am.bestSan)}</strong> ({am.evalBefore.text}).
                   {am.winLoss >= 5 && ` Con esta jugada perdiste ${Math.round(am.winLoss)}% de probabilidad de ganar.`}
@@ -271,3 +274,8 @@ function Summary({ analysis, playerColor }) {
 }
 
 export default ReviewGame;
+
+// ¿La explicación ya nombra esta jugada? (para no repetir "la mejor era …")
+function mentions(mv, san) {
+  return (mv.explanation ?? []).some((t) => t.includes("{{" + san + "}}"));
+}

@@ -5,6 +5,7 @@ import {gameplay} from '../models';
 import {main} from '../models';
 import {bot} from '../models';
 import {storage} from '../models';
+import {puzzles} from '../models';
 
 export function AnalyzeGame(arg1:number):Promise<analisis.Game>;
 
@@ -18,11 +19,17 @@ export function DeleteGame(arg1:number):Promise<void>;
 
 export function EngineStatus():Promise<string>;
 
+export function ExplainPuzzleMistake():Promise<Array<string>>;
+
 export function GetGame(arg1:number):Promise<main.GameView>;
 
 export function GetInsight():Promise<main.Insight>;
 
 export function GetLevels():Promise<Array<bot.Level>>;
+
+export function GetPuzzleStats():Promise<storage.PuzzleStats>;
+
+export function GetPuzzleThemes():Promise<Array<puzzles.Theme>>;
 
 export function GetState():Promise<gameplay.State>;
 
@@ -32,7 +39,17 @@ export function ListGames():Promise<Array<storage.GameSummary>>;
 
 export function NewGame(arg1:string,arg2:number):Promise<gameplay.State>;
 
+export function NextPuzzle(arg1:string):Promise<main.PuzzleView>;
+
 export function PlayerMove(arg1:string):Promise<gameplay.State>;
+
+export function PuzzleHint():Promise<main.Insight>;
+
+export function PuzzleMove(arg1:string):Promise<main.PuzzleView>;
+
+export function PuzzleReply():Promise<main.PuzzleView>;
+
+export function PuzzleSolution():Promise<main.PuzzleView>;
 
 export function Resign():Promise<gameplay.State>;
 

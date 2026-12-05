@@ -44,7 +44,7 @@ func explainGood(in Input) []string {
 		return []string{"¡Jaque mate!"}
 	}
 	// Captura de una pieza (no peón) que el rival dejó sin defensa.
-	if pt, ok := captured(in.Before, in.Played); ok && pt != chess.Pawn && (in.Class == "best" || in.Class == "excellent") {
+	if pt, ok := captured(in.Before, in.Played); ok && pt != chess.Pawn && (in.Class == "best" || in.Class == "excellent") && !isRecapture(in.Before, in.After) {
 		if isHanging(in.Before.Board(), in.Played.S2()) {
 			out = append(out, fmt.Sprintf("Bien visto: capturas %s, que estaba sin defensa.", withArticle(pt)))
 		}
@@ -55,6 +55,20 @@ func explainGood(in Input) []string {
 	// Avisar solo cuando aparece un mate corto que antes no había.
 	if in.MateAfter > 0 && in.MateAfter <= 5 && in.MateBefore <= 0 {
 		out = append(out, fmt.Sprintf("Ahora tienes mate en %d.", in.MateAfter))
+	}
+	if len(out) > 0 {
+		return out
+	}
+	// Sin táctica: explicar qué hace la jugada en la posición.
+	san := chess.AlgebraicNotation{}.Encode(in.Before, in.Played)
+	if rs := reasons(in.Before, in.Played, 3); len(rs) > 0 {
+		out = append(out, sentence(san, rs))
+	}
+	// Y, si es la del motor, cuál es la idea que sigue.
+	if in.Class == "best" || in.Class == "excellent" {
+		if line := sanLine(in.After, in.ReplyPV, 2); len(line) == 2 {
+			out = append(out, fmt.Sprintf("La idea: si el rival responde %s, sigues con %s.", wrap(line[0]), wrap(line[1])))
+		}
 	}
 	return out
 }
@@ -129,15 +143,23 @@ func explainBad(in Input) []string {
 		}
 	}
 
-	// 5. Si no encontramos nada concreto, al menos mostrar la amenaza.
+	// 5. Si no encontramos nada concreto: la amenaza que permites...
 	if len(out) == 0 && reply != nil && (in.Class == "mistake" || in.Class == "blunder") {
 		replySAN := wrap(chess.AlgebraicNotation{}.Encode(in.After, reply))
 		if t := threatened(in.After.Update(reply).Board(), reply.S2(), mover); len(t) > 0 {
 			out = append(out, fmt.Sprintf("Tras %s el rival amenaza %s.",
 				replySAN, listTargets(in.After.Update(reply).Board(), t, true)))
-		} else {
-			out = append(out, fmt.Sprintf("Fíjate en la respuesta del rival: %s.", replySAN))
 		}
+	}
+	// 6. ...o qué hacía mejor la jugada recomendada.
+	if best := moveOf(in.Before, in.BestPV); len(out) == 0 && best != nil {
+		if rs := reasons(in.Before, best, 2); len(rs) > 0 {
+			bestSAN := chess.AlgebraicNotation{}.Encode(in.Before, best)
+			out = append(out, fmt.Sprintf("Era mejor %s, que %s.", wrap(bestSAN), joinSpanish(rs)))
+		}
+	}
+	if len(out) == 0 && reply != nil && (in.Class == "mistake" || in.Class == "blunder") {
+		out = append(out, fmt.Sprintf("Fíjate en la respuesta del rival: %s.", wrap(chess.AlgebraicNotation{}.Encode(in.After, reply))))
 	}
 	return out
 }

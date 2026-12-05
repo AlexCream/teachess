@@ -77,12 +77,17 @@ func TestHangingQueen(t *testing.T) {
 func TestExplanations(t *testing.T) {
 	eng := startEngine(t)
 	// 3... Nd4?? deja e5 / 4. Nxe5 permite ... ; 5. Nc3?? permite horquilla, etc.
-	pgn := "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1"
-	g, err := AnalyzePGN(context.Background(), eng, pgn, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, m := range g.Moves {
-		t.Logf("%s %-6s %-10s %v", m.Color, m.SAN, m.Class, m.Explanation)
+	for _, pgn := range []string{
+		"1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1",
+		"1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. a3 Bxc3+ 5. bxc3 O-O 6. f3 d5 7. e3 c5 8. cxd5 Nxd5 9. Bd2 Nc6 10. Bd3 *",
+		"1. e4 e6 2. h4 d5 3. Nc3 Nf6 4. a4 Bb4 5. Rh3 O-O 6. Nf3 c5 *",
+	} {
+		g, err := AnalyzePGN(context.Background(), eng, pgn, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range g.Moves {
+			t.Logf("%s %-6s %-10s %v", m.Color, m.SAN, m.Class, m.Explanation)
+		}
 	}
 }

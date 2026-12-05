@@ -12,13 +12,14 @@ import (
 	"teachess/functions/bot"
 	"teachess/functions/coach"
 	"teachess/functions/gameplay"
+	"teachess/functions/openings"
 
 	"github.com/notnil/chess"
 )
 
 // Version cambia cuando cambia el formato o el método del análisis, para
 // poder recalcular análisis guardados con una versión anterior.
-const Version = 3
+const Version = 4
 
 // Límites de búsqueda por posición: suficiente para un análisis útil sin
 // hacer esperar demasiado (una partida de 40 jugadas ≈ 20–40 s).
@@ -192,6 +193,10 @@ func BuildMove(ply int, before *chess.Position, m *chess.Move, after *chess.Posi
 		MateBefore: moverMate(ib.Eval, mover),
 		MateAfter:  moverMate(ia.Eval, mover),
 	})
+	if o, ok := openings.Lookup(after); ok && (mv.Class == ClassBest || mv.Class == ClassExcellent || mv.Class == ClassGood) {
+		theory := fmt.Sprintf("Jugada de teoría: %s (%s).", o.Name, o.ECO)
+		mv.Explanation = append([]string{theory}, mv.Explanation...)
+	}
 	if mv.Explanation == nil {
 		mv.Explanation = []string{}
 	}

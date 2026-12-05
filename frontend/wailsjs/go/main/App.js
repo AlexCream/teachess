@@ -26,6 +26,10 @@ export function EngineStatus() {
   return window['go']['main']['App']['EngineStatus']();
 }
 
+export function ExplainPuzzleMistake() {
+  return window['go']['main']['App']['ExplainPuzzleMistake']();
+}
+
 export function GetGame(arg1) {
   return window['go']['main']['App']['GetGame'](arg1);
 }
@@ -36,6 +40,14 @@ export function GetInsight() {
 
 export function GetLevels() {
   return window['go']['main']['App']['GetLevels']();
+}
+
+export function GetPuzzleStats() {
+  return window['go']['main']['App']['GetPuzzleStats']();
+}
+
+export function GetPuzzleThemes() {
+  return window['go']['main']['App']['GetPuzzleThemes']();
 }
 
 export function GetState() {
@@ -54,8 +66,28 @@ export function NewGame(arg1, arg2) {
   return window['go']['main']['App']['NewGame'](arg1, arg2);
 }
 
+export function NextPuzzle(arg1) {
+  return window['go']['main']['App']['NextPuzzle'](arg1);
+}
+
 export function PlayerMove(arg1) {
   return window['go']['main']['App']['PlayerMove'](arg1);
+}
+
+export function PuzzleHint() {
+  return window['go']['main']['App']['PuzzleHint']();
+}
+
+export function PuzzleMove(arg1) {
+  return window['go']['main']['App']['PuzzleMove'](arg1);
+}
+
+export function PuzzleReply() {
+  return window['go']['main']['App']['PuzzleReply']();
+}
+
+export function PuzzleSolution() {
+  return window['go']['main']['App']['PuzzleSolution']();
 }
 
 export function Resign() {

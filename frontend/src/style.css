@@ -198,3 +198,17 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 .toggles { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px !important; }
 .toggles label { display: flex; gap: 8px; align-items: center; color: var(--muted); cursor: pointer; }
 .explanation { color: var(--text); }
+
+/* Puzzles */
+.puzzle-rating p { margin: 0; }
+.rating-number { font-size: 2.2rem; font-weight: 700; line-height: 1.2; }
+.theme-select { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; color: var(--muted); }
+.theme-select select { color: var(--text); }
+.puzzle-result p { margin: 0 0 8px; }
+.delta { font-size: 0.95rem; margin-left: 6px; }
+.delta.up { color: #6fcf97; }
+.delta.down { color: #eb5757; }
+.sol-move.mine { font-weight: 700; }
+.puzzle-themes { margin: 6px 0 0; padding-left: 18px; font-size: 0.9rem; }
+.puzzle-themes li { margin-bottom: 6px; }
+.opening { margin: 0 0 8px; font-size: 0.9rem; color: #c9b88a; }

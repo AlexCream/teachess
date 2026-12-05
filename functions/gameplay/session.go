@@ -7,6 +7,7 @@ import (
 	"errors"
 	"math/rand"
 	"strings"
+	"teachess/functions/openings"
 
 	"teachess/functions/bot"
 
@@ -30,6 +31,8 @@ type State struct {
 	PGN         string   `json:"pgn"`
 	SavedID     int64    `json:"savedId"` // id en la BD cuando la partida terminó y se guardó
 	Hints       int      `json:"hints"`   // pistas usadas en la partida
+
+	Opening *openings.Opening `json:"opening"` // apertura reconocida (nil si ninguna)
 }
 
 // Session es una partida del jugador contra el bot.
@@ -188,6 +191,11 @@ func (s *Session) State() State {
 		LegalMoves:  []string{},
 		Hints:       s.hints,
 	}
+	fens := make([]string, 0, len(s.game.Positions()))
+	for _, p := range s.game.Positions() {
+		fens = append(fens, p.String())
+	}
+	st.Opening = openings.ForGame(fens)
 	if n := len(s.moves); n > 0 {
 		st.LastMove = s.moves[n-1]
 		last := s.game.Moves()[n-1]

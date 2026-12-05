@@ -224,6 +224,9 @@ function NewGame({ onReview }) {
               Nivel {state.level}{levelInfo ? ` · ${levelInfo.name} (${levelInfo.approxElo})` : ""} · Juegas con{" "}
               {state.playerColor === "w" ? "blancas" : "negras"}
             </p>
+            {state.opening && (
+              <p className="opening" title={state.opening.nameEn}>📖 {state.opening.eco} · {state.opening.name}</p>
+            )}
             <p className={state.over ? "status over" : "status"}>{status}</p>
             {error && <p className="error">{error}</p>}
 
@@ -325,7 +328,8 @@ function CoachPanel({ coach }) {
           <CoachText text={t} />
         </p>
       ))}
-      {mv.class !== "best" && mv.bestSan && ["inaccuracy", "mistake", "blunder"].includes(mv.class) && (
+      {mv.class !== "best" && mv.bestSan && ["inaccuracy", "mistake", "blunder"].includes(mv.class) &&
+        !mv.explanation?.some((t) => t.includes("{{" + mv.bestSan + "}}")) && (
         <p className="muted small">
           Mejor era <strong>{figurine(mv.bestSan)}</strong>.
         </p>

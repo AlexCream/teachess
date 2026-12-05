@@ -13,6 +13,8 @@ import (
 
 	"teachess/functions/bot"
 	"teachess/functions/gameplay"
+	"teachess/functions/openings"
+	"teachess/functions/puzzles"
 	"teachess/functions/storage"
 )
 
@@ -34,6 +36,10 @@ type App struct {
 	mu      sync.Mutex
 	session *gameplay.Session
 	savedID int64 // id en la BD de la partida actual, 0 si no se ha guardado
+
+	puzzleMu    sync.Mutex
+	puzzle      *puzzles.Session
+	puzzleWrong *wrongMove // último intento fallido, para que el maestro lo explique
 }
 
 func NewApp(db *sql.DB) *App {
@@ -44,6 +50,12 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	// Arrancar Stockfish en segundo plano para no retrasar la ventana.
 	go func() { _, _ = a.getEngine() }()
+	// Cargar la tabla de aperturas antes de que haga falta.
+	go func() {
+		if err := openings.Err(); err != nil {
+			log.Println("aperturas:", err)
+		}
+	}()
 }
 
 func (a *App) shutdown(ctx context.Context) {

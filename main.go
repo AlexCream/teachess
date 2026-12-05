@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"log"
+	"os"
 
 	"teachess/functions/gameplay"
 	"teachess/functions/storage"
@@ -40,6 +41,8 @@ func main() {
 		Height:    800,
 		MinWidth:  800,
 		MinHeight: 600,
+		// Solo desarrollo: probar desde el navegador sin que se abra la ventana.
+		StartHidden: os.Getenv("TEACHESS_HIDDEN") == "1",
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},

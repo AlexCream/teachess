@@ -1,0 +1,284 @@
+// Puzzles.jsx — ejercicios tácticos con rating propio.
+import { useEffect, useRef, useState } from "react";
+import GameBoard from "../assets/components/GameBoard";
+import CoachText from "../assets/components/CoachText";
+import {
+  ExplainPuzzleMistake, GetPuzzleStats, GetPuzzleThemes, NextPuzzle,
+  PuzzleHint, PuzzleMove, PuzzleReply, PuzzleSolution,
+} from "../../wailsjs/go/main/App";
+import { START_FEN, errorText, figurine } from "../utils/chess";
+
+const SETUP_DELAY_MS = 700; // tiempo para ver la jugada del rival
+const REPLY_DELAY_MS = 450;
+const WRONG_FLASH_MS = 900;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function Puzzles({ active }) {
+  const [themes, setThemes] = useState([]);
+  const [theme, setTheme] = useState(() => localStorage.getItem("teachess.puzzleTheme") ?? "");
+  const [stats, setStats] = useState(null);
+  const [view, setView] = useState(null); // PuzzleView del backend
+  const [display, setDisplay] = useState(null); // { fen, lastMove, wrong } mientras se anima
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState(null); // { kind: "wrong"|"correct", san, lines, loading }
+  const [hint, setHint] = useState(null); // { level, bestUci, bestSan, fen }
+  const [error, setError] = useState("");
+  const seq = useRef(0); // para ignorar animaciones de un puzzle anterior
+
+  useEffect(() => {
+    GetPuzzleThemes().then(setThemes).catch((e) => setError(errorText(e)));
+    GetPuzzleStats().then(setStats).catch((e) => setError(errorText(e)));
+  }, []);
+
+  useEffect(() => localStorage.setItem("teachess.puzzleTheme", theme), [theme]);
+
+  // Primer puzzle al abrir la pestaña por primera vez.
+  useEffect(() => {
+    if (active && !view && !busy) load(theme);
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function load(th) {
+    const id = ++seq.current;
+    setError("");
+    setFeedback(null);
+    setHint(null);
+    setBusy(true);
+    try {
+      const v = await NextPuzzle(th);
+      if (seq.current !== id) return;
+      setView(v);
+      setStats(v.user);
+      setDisplay({ fen: v.setupFen, lastMove: "" });
+      await sleep(SETUP_DELAY_MS);
+      if (seq.current !== id) return;
+      setDisplay(null);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      if (seq.current === id) setBusy(false);
+    }
+  }
+
+  function changeTheme(th) {
+    setTheme(th);
+    load(th);
+  }
+
+  async function handleMove(uci) {
+    const id = seq.current;
+    setError("");
+    setHint(null);
+    setBusy(true);
+    try {
+      const v = await PuzzleMove(uci);
+      if (seq.current !== id) return;
+      if (v.result === "wrong") {
+        setView(v);
+        setDisplay({ fen: v.wrongFen, lastMove: "", wrong: uci });
+        setFeedback({ kind: "wrong", san: v.wrongSan, lines: null, loading: true });
+        ExplainPuzzleMistake()
+          .then((lines) => setFeedback((f) => (f?.san === v.wrongSan ? { ...f, lines, loading: false } : f)))
+          .catch(() => setFeedback((f) => (f?.san === v.wrongSan ? { ...f, loading: false } : f)));
+        await sleep(WRONG_FLASH_MS);
+        if (seq.current === id) setDisplay(null);
+        return;
+      }
+      setView(v);
+      setStats(v.user);
+      setFeedback({ kind: "correct" });
+      if (v.result === "correct") {
+        await sleep(REPLY_DELAY_MS);
+        if (seq.current !== id) return;
+        const r = await PuzzleReply();
+        if (seq.current !== id) return;
+        setView(r);
+      }
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      if (seq.current === id) setBusy(false);
+    }
+  }
+
+  async function handleHint() {
+    if (hint && hint.fen === view?.fen) {
+      setHint({ ...hint, level: 2 });
+      return;
+    }
+    try {
+      const ins = await PuzzleHint();
+      setHint({ level: 1, bestUci: ins.bestUci, bestSan: ins.bestSan, fen: ins.fen });
+      setView((v) => (v ? { ...v, hints: v.hints + 1 } : v));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  async function handleSolution() {
+    const id = ++seq.current;
+    setHint(null);
+    setDisplay(null);
+    setBusy(false);
+    try {
+      const v = await PuzzleSolution();
+      if (seq.current !== id) return;
+      setView(v);
+      setStats(v.user);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  const playing = view && !view.done;
+  const myTurn = playing && !busy && !display && view.turn === view.playerColor;
+  const orientation = view?.playerColor === "b" ? "black" : "white";
+  const fen = display?.fen ?? view?.fen ?? START_FEN;
+  const activeHint = hint && myTurn && hint.fen === view.fen ? hint : null;
+  const arrows =
+    activeHint?.level === 2
+      ? [{ startSquare: activeHint.bestUci.slice(0, 2), endSquare: activeHint.bestUci.slice(2, 4), color: "rgba(80, 200, 120, 0.85)" }]
+      : [];
+
+  const side = view?.playerColor === "b" ? "negras" : "blancas";
+  let status = "Cargando puzzle…";
+  if (view && !view.done) {
+    if (display && !display.wrong) status = "El rival mueve…";
+    else if (feedback?.kind === "correct") status = busy ? "¡Bien! El rival responde…" : "¡Bien! Sigue: ¿cuál es la siguiente?";
+    else if (feedback?.kind === "wrong") status = "No es esa. Inténtalo otra vez.";
+    else status = `Juegas con ${side}: encuentra la mejor jugada.`;
+  }
+
+  return (
+    <div className="game-layout">
+      <div className="board-row">
+        <GameBoard
+          boardId="puzzle-board"
+          fen={fen}
+          orientation={orientation}
+          legalMoves={myTurn ? view.legalMoves : []}
+          lastMove={display ? display.lastMove : view?.lastMove ?? ""}
+          wrongMove={display?.wrong ?? ""}
+          inCheck={!display && (view?.inCheck ?? false)}
+          turn={view?.turn ?? "w"}
+          interactive={!!myTurn}
+          onMove={handleMove}
+          hintSquare={activeHint ? activeHint.bestUci.slice(0, 2) : null}
+          arrows={arrows}
+        />
+      </div>
+
+      <aside className="side-panel">
+        <section className="puzzle-rating">
+          <div>
+            <p className="muted small">Tu rating de puzzles</p>
+            <p className="rating-number">{stats?.rating ?? "—"}</p>
+          </div>
+          {stats && stats.played > 0 && (
+            <p className="muted small">
+              Resueltos {stats.solved} de {stats.played}
+              {stats.streak > 1 && <> · Racha 🔥 {stats.streak}</>}
+            </p>
+          )}
+          <label className="theme-select">
+            Practicar
+            <select value={theme} onChange={(e) => changeTheme(e.target.value)} disabled={busy && !view}>
+              <option value="">Todos los temas</option>
+              {themes.map((t) => (
+                <option key={t.key} value={t.key}>{t.name}</option>
+              ))}
+            </select>
+          </label>
+        </section>
+
+        <section className="info">
+          {view && <p className="level">Puzzle {view.id} · dificultad {view.done ? view.rating : "?"}</p>}
+          {!view?.done && <p className="status">{status}</p>}
+          {error && <p className="error">{error}</p>}
+
+          {view?.done && <PuzzleResult view={view} />}
+
+          {playing && (
+            <div className="actions">
+              <button onClick={handleHint} disabled={!myTurn} title="1ª vez: qué pieza mover. 2ª vez: la jugada.">
+                💡 {activeHint?.level === 1 ? "Ver jugada" : "Pista"}
+              </button>
+              <button onClick={handleSolution} disabled={!view || (busy && !display?.wrong)}>👁 Ver solución</button>
+            </div>
+          )}
+          {activeHint && (
+            <p className="hint-text">
+              {activeHint.level === 1
+                ? "Mueve la pieza marcada en verde."
+                : <>La jugada es <strong>{figurine(activeHint.bestSan)}</strong>.</>}
+            </p>
+          )}
+          {view?.done && (
+            <div className="actions">
+              <button className="primary" onClick={() => load(theme)}>Siguiente puzzle →</button>
+            </div>
+          )}
+        </section>
+
+        {feedback?.kind === "wrong" && !view?.done && (
+          <section className="coach" style={{ borderLeftColor: "#eb5757" }}>
+            <p className="coach-title">
+              🎓 <strong>{figurine(feedback.san)}</strong> <span style={{ color: "#eb5757" }}>✗ No es la solución</span>
+            </p>
+            {feedback.loading && <p className="muted small">Mirando tu jugada…</p>}
+            {feedback.lines?.map((t, i) => (
+              <p key={i}><CoachText text={t} /></p>
+            ))}
+          </section>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function PuzzleResult({ view }) {
+  let title, color;
+  if (!view.failed && view.hints === 0) {
+    title = "✓ ¡Resuelto!";
+    color = "#6fcf97";
+  } else if (!view.failed) {
+    title = "✓ Resuelto con pistas";
+    color = "#f2c94c";
+  } else {
+    title = "✗ Puzzle fallado";
+    color = "#eb5757";
+  }
+  const delta = view.ratingDelta;
+
+  // Solución en pares, empezando por el bando del jugador.
+  const sol = view.solution ?? [];
+  return (
+    <div className="puzzle-result">
+      <p className="status" style={{ color }}>
+        {title}{" "}
+        {view.rated && delta !== 0 && (
+          <span className={delta > 0 ? "delta up" : "delta down"}>{delta > 0 ? `+${delta}` : delta}</span>
+        )}
+      </p>
+      {!view.rated && <p className="muted small">Con pistas no cuenta para el rating.</p>}
+      {sol.length > 0 && (
+        <p className="small">
+          Solución:{" "}
+          {sol.map((s, i) => (
+            <span key={i} className={i % 2 === 0 ? "sol-move mine" : "sol-move"}>{figurine(s)} </span>
+          ))}
+        </p>
+      )}
+      {view.themes?.length > 0 && (
+        <ul className="puzzle-themes">
+          {view.themes.map((t) => (
+            <li key={t.key}>
+              <strong>{t.name}:</strong> <span className="muted">{t.description}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default Puzzles;

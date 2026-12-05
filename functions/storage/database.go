@@ -39,6 +39,20 @@ var migrations = []string{
 	 ALTER TABLE games ADD COLUMN ply_count INTEGER NOT NULL DEFAULT 0;
 	 ALTER TABLE games ADD COLUMN reason TEXT NOT NULL DEFAULT '';
 	 ALTER TABLE games ADD COLUMN analysis TEXT;`,
+	// 3: intentos de puzzles (el rating actual es el rating_after del último)
+	`CREATE TABLE puzzle_attempts (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		puzzle_id TEXT NOT NULL,
+		puzzle_rating INTEGER NOT NULL,
+		themes TEXT NOT NULL DEFAULT '',
+		solved INTEGER NOT NULL,
+		hints INTEGER NOT NULL DEFAULT 0,
+		rated INTEGER NOT NULL,
+		rating_before INTEGER NOT NULL,
+		rating_after INTEGER NOT NULL,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+	CREATE INDEX idx_puzzle_attempts_puzzle ON puzzle_attempts(puzzle_id);`,
 }
 
 // InitDB abre (o crea) la base de datos y aplica las migraciones pendientes.
