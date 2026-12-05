@@ -2,79 +2,262 @@ package main
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
+	"log"
+	"math/rand"
+	"strconv"
+	"sync"
+	"time"
 
-	"github.com/notnil/chess"
-
-	"github.com/brighamskarda/chess/v2"
+	"teachess/functions/bot"
+	"teachess/functions/gameplay"
+	"teachess/functions/storage"
 )
 
-// App struct
+// App expone al frontend las funciones del backend (bindings de Wails).
 type App struct {
 	ctx context.Context
+	db  *sql.DB
+
+	engineMu       sync.Mutex
+	engine         *bot.Engine // el rival, con el nivel de la partida
+	analysisEngine *bot.Engine // análisis a máxima fuerza
+	engineErr      error
+
+	analysisMu     sync.Mutex
+	analysisCancel context.CancelFunc
+
+	mu      sync.Mutex
+	session *gameplay.Session
+	savedID int64 // id en la BD de la partida actual, 0 si no se ha guardado
 }
 
-// NewApp creates a new App application struct
-func NewApp() *App {
-	return &App{}
+func NewApp(db *sql.DB) *App {
+	return &App{db: db}
 }
 
-// startup is called when the app starts. The context is saved
-// so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	// Arrancar Stockfish en segundo plano para no retrasar la ventana.
+	go func() { _, _ = a.getEngine() }()
 }
 
-// Greet returns a greeting for the given name
-func (a *App) Greet(name string) string {
-	return fmt.Sprintf("Hello %s, It's show time!", name)
-}
-
-func (a *App) QueShow(texto string) string {
-	return "tu texto es: " + texto
-}
-
-type MoveResult struct {
-	FEN   string `json:"fen"`
-	Turn  string `json:"turn"`
-	Valid bool   `json:"valid"`
-}
-
-func (a *App) MakeMove(gameID string, from string, to string) (MoveResult, error) {
-	game, ok := a.activeGames[gameID] // donde sea que tengas guardado el *chess.Game en memoria
-	if !ok {
-		return MoveResult{}, fmt.Errorf("partida no encontrada: %s", gameID)
-	}
-
-	move, err := MovePlayer(game, from, to) // tu función que valida/convierte from-to a *chess.Move
-	if err != nil {
-		return MoveResult{}, err // esto es lo que el frontend atrapa en el catch
-	}
-
-	if err := game.Move(move); err != nil {
-		return MoveResult{}, err // jugada ilegal según notnil/chess
-	}
-
-	turn := "w"
-	if game.Position().Turn() == chess.Black {
-		turn = "b"
-	}
-
-	return MoveResult{
-		FEN:   game.Position().String(),
-		Turn:  turn,
-		Valid: true,
-	}, nil
-}
-
-func MovePlayer(game *chess.Game, from, to string) error {
-	var promotion string
-	moveStr := from + to
-	if NeedsPromotion(game, from, to) {
-		for !AskPromotion(&promotion) {
-			fmt.Println("Pieza inválida, intenta de nuevo (q/r/n/b)")
+func (a *App) shutdown(ctx context.Context) {
+	a.CancelAnalysis()
+	a.engineMu.Lock()
+	defer a.engineMu.Unlock()
+	for _, e := range []**bot.Engine{&a.engine, &a.analysisEngine} {
+		if *e != nil {
+			(*e).Close()
+			*e = nil
 		}
-		moveStr += promotion // "q", "r", "b", o "n"
 	}
-	return game.MoveStr(moveStr)
+	if a.db != nil {
+		a.db.Close()
+	}
+}
+
+// getEngine devuelve el motor, arrancándolo si hace falta.
+func (a *App) getEngine() (*bot.Engine, error) {
+	a.engineMu.Lock()
+	defer a.engineMu.Unlock()
+	if a.engine != nil {
+		return a.engine, nil
+	}
+	path, err := bot.Locate()
+	if err == nil {
+		a.engine, err = bot.Start(path)
+	}
+	if err != nil {
+		a.engineErr = err
+		log.Println("Stockfish:", err)
+		return nil, err
+	}
+	a.engineErr = nil
+	return a.engine, nil
+}
+
+// resetEngine descarta un motor que dejó de responder.
+func (a *App) resetEngine() {
+	a.engineMu.Lock()
+	defer a.engineMu.Unlock()
+	if a.engine != nil {
+		a.engine.Close()
+		a.engine = nil
+	}
+}
+
+// EngineStatus indica si Stockfish está listo ("" = todo bien).
+func (a *App) EngineStatus() string {
+	if _, err := a.getEngine(); err != nil {
+		return err.Error()
+	}
+	return ""
+}
+
+// GetLevels devuelve los niveles de dificultad para el selector.
+func (a *App) GetLevels() []bot.Level {
+	return bot.Levels
+}
+
+// NewGame empieza una partida. color: "w", "b" o "random"; level: 1–10.
+// Si el jugador lleva negras, el frontend debe llamar a BotMove después.
+func (a *App) NewGame(color string, level int) (gameplay.State, error) {
+	eng, err := a.getEngine()
+	if err != nil {
+		return gameplay.State{}, err
+	}
+	s := gameplay.NewSession(color, level)
+	lv := s.Level()
+	if err := eng.NewGame(); err != nil {
+		a.resetEngine()
+		return gameplay.State{}, err
+	}
+	if err := eng.SetOption("Skill Level", strconv.Itoa(lv.Skill)); err != nil {
+		a.resetEngine()
+		return gameplay.State{}, err
+	}
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.session = s
+	a.savedID = 0
+	return a.state(), nil
+}
+
+// GetState devuelve el estado de la partida actual.
+func (a *App) GetState() (gameplay.State, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.session == nil {
+		return gameplay.State{}, errors.New("no hay partida en curso")
+	}
+	return a.state(), nil
+}
+
+// PlayerMove aplica la jugada del jugador (UCI, p. ej. "e2e4" o "e7e8q").
+func (a *App) PlayerMove(uci string) (gameplay.State, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.session == nil {
+		return gameplay.State{}, errors.New("no hay partida en curso")
+	}
+	if !a.session.IsPlayerTurn() {
+		return a.state(), errors.New("no es tu turno")
+	}
+	if err := a.session.Play(uci); err != nil {
+		return a.state(), err
+	}
+	a.saveIfOver()
+	return a.state(), nil
+}
+
+// BotMove hace que Stockfish juegue su jugada.
+func (a *App) BotMove() (gameplay.State, error) {
+	a.mu.Lock()
+	s := a.session
+	if s == nil {
+		a.mu.Unlock()
+		return gameplay.State{}, errors.New("no hay partida en curso")
+	}
+	if s.Over() || s.IsPlayerTurn() {
+		st := a.state()
+		a.mu.Unlock()
+		return st, nil
+	}
+	fen, ply, lv := s.FEN(), s.Ply(), s.Level()
+	random := ""
+	if lv.RandomPct > 0 && rand.Intn(100) < lv.RandomPct {
+		random = s.RandomMove()
+	}
+	a.mu.Unlock()
+
+	move := random
+	if move == "" {
+		eng, err := a.getEngine()
+		if err != nil {
+			return gameplay.State{}, err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		move, err = eng.BestMove(ctx, fen, bot.SearchLimits{Depth: lv.Depth, MoveTime: lv.MoveTime})
+		if err != nil {
+			a.resetEngine()
+			return gameplay.State{}, fmt.Errorf("error del motor: %w", err)
+		}
+	}
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	// La partida pudo cambiar mientras el motor pensaba (nueva partida, deshacer…).
+	if a.session != s || s.Ply() != ply {
+		if a.session == nil {
+			return gameplay.State{}, errors.New("no hay partida en curso")
+		}
+		return a.state(), nil
+	}
+	if err := s.Play(move); err != nil {
+		return a.state(), fmt.Errorf("el motor propuso una jugada inválida (%s): %w", move, err)
+	}
+	a.saveIfOver()
+	return a.state(), nil
+}
+
+// Undo deshace la última jugada del jugador (y la respuesta del bot).
+func (a *App) Undo() (gameplay.State, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.session == nil {
+		return gameplay.State{}, errors.New("no hay partida en curso")
+	}
+	if err := a.session.Undo(); err != nil {
+		return a.state(), err
+	}
+	return a.state(), nil
+}
+
+// Resign hace que el jugador abandone.
+func (a *App) Resign() (gameplay.State, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.session == nil {
+		return gameplay.State{}, errors.New("no hay partida en curso")
+	}
+	a.session.Resign()
+	a.saveIfOver()
+	return a.state(), nil
+}
+
+// state devuelve el estado de la partida actual con su id guardado.
+// Llamar con a.mu tomado.
+func (a *App) state() gameplay.State {
+	st := a.session.State()
+	st.SavedID = a.savedID
+	return st
+}
+
+// saveIfOver guarda la partida terminada una sola vez. Llamar con a.mu tomado.
+func (a *App) saveIfOver() {
+	if a.savedID != 0 || a.db == nil || a.session == nil || !a.session.Over() {
+		return
+	}
+	st := a.session.State()
+	id, err := storage.SaveGame(a.db, storage.NewGame{
+		Name:          fmt.Sprintf("Contra Stockfish nivel %d", st.Level),
+		PlayerName:    "Jugador",
+		PlayerColor:   st.PlayerColor,
+		Level:         st.Level,
+		Result:        st.Result,
+		Reason:        st.Reason,
+		PlyCount:      len(st.History),
+		FinalPosition: st.FEN,
+		PGN:           st.PGN,
+	})
+	if err != nil {
+		log.Println("no se pudo guardar la partida:", err)
+		return
+	}
+	a.savedID = id
 }

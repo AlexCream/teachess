@@ -44,12 +44,12 @@ App de escritorio para aprender ajedrez: jugar contra Stockfish y tener un "maes
 
 ## Pendiente de arreglar en el código
 
-- `app.go`: dos librerías `chess` importadas, falta `activeGames`, la coronación se pide por consola
-- `InitDB` abre y cierra la conexión
+- ~~`app.go`: dos librerías `chess`, falta `activeGames`, coronación por consola~~ (hecho en fase 1)
+- ~~`InitDB` abre y cierra la conexión~~ (hecho: conexión compartida en `%APPDATA%\Teachess\teachess.db`)
 
 ## Orden aproximado
 
-1. Que compile y jugar una partida contra Stockfish
+1. ~~Que compile y jugar una partida contra Stockfish~~ ✔
 2. Guardar y revisar partidas
 3. Maestro básico (pistas, calificar jugadas)
 4. Empaquetar y publicar

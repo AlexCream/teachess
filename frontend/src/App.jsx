@@ -4,6 +4,7 @@ import NewGame from "./views/NewGame";
 import SavedGames from "./views/SavedGames";
 import ReviewGame from "./views/ReviewGame";
 import Settings from "./views/Settings";
+import ErrorBoundary from "./assets/components/ErrorBoundary";
 
 const TABS = [
   { id: "new-game", label: "Nueva Partida" },
@@ -14,6 +15,12 @@ const TABS = [
 
 function App() {
   const [activeTab, setActiveTab] = useState("new-game");
+  const [reviewId, setReviewId] = useState(null);
+
+  function review(id) {
+    setReviewId(id);
+    setActiveTab("review");
+  }
 
   return (
     <div className="app">
@@ -30,10 +37,17 @@ function App() {
       </nav>
 
       <main className="content">
-        {activeTab === "new-game" && <NewGame />}
-        {activeTab === "saved-games" && <SavedGames />}
-        {activeTab === "review" && <ReviewGame />}
-        {activeTab === "settings" && <Settings />}
+        {/* La partida se mantiene montada para no perderla al cambiar de pestaña. */}
+        <div hidden={activeTab !== "new-game"}>
+          <ErrorBoundary>
+            <NewGame onReview={review} />
+          </ErrorBoundary>
+        </div>
+        <ErrorBoundary key={activeTab}>
+          {activeTab === "saved-games" && <SavedGames onReview={review} />}
+          {activeTab === "review" && <ReviewGame gameId={reviewId} onOpenList={() => setActiveTab("saved-games")} />}
+          {activeTab === "settings" && <Settings />}
+        </ErrorBoundary>
       </main>
     </div>
   );
