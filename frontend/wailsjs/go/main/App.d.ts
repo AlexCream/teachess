@@ -12,15 +12,21 @@ export function BotMove():Promise<gameplay.State>;
 
 export function CancelAnalysis():Promise<void>;
 
+export function CoachLastMove():Promise<analisis.Move>;
+
 export function DeleteGame(arg1:number):Promise<void>;
 
 export function EngineStatus():Promise<string>;
 
 export function GetGame(arg1:number):Promise<main.GameView>;
 
+export function GetInsight():Promise<main.Insight>;
+
 export function GetLevels():Promise<Array<bot.Level>>;
 
 export function GetState():Promise<gameplay.State>;
+
+export function Hint():Promise<main.Insight>;
 
 export function ListGames():Promise<Array<storage.GameSummary>>;
 

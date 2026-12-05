@@ -1,11 +1,26 @@
 // NewGame.jsx — partida contra Stockfish. Es dueño del estado; el tablero solo dibuja.
 import { useEffect, useRef, useState } from "react";
 import GameBoard from "../assets/components/GameBoard";
-import { BotMove, EngineStatus, GetLevels, NewGame as StartGame, PlayerMove, Resign, Undo } from "../../wailsjs/go/main/App";
-import { START_FEN, errorText, figurine } from "../utils/chess";
-const MIN_BOT_DELAY_MS = 400; // que el bot no responda "instantáneamente"
+import EvalBar from "../assets/components/EvalBar";
+import CoachText from "../assets/components/CoachText";
+import {
+  BotMove, CoachLastMove, EngineStatus, GetInsight, GetLevels, Hint,
+  NewGame as StartGame, PlayerMove, Resign, Undo,
+} from "../../wailsjs/go/main/App";
+import { MOVE_CLASSES, START_FEN, errorText, figurine } from "../utils/chess";
 
+const MIN_BOT_DELAY_MS = 400; // que el bot no responda "instantáneamente"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Preferencias del maestro, guardadas entre sesiones.
+function usePref(key, initial) {
+  const [value, setValue] = useState(() => {
+    const v = localStorage.getItem("teachess." + key);
+    return v === null ? initial : v === "true";
+  });
+  useEffect(() => localStorage.setItem("teachess." + key, String(value)), [key, value]);
+  return [value, setValue];
+}
 
 function NewGame({ onReview }) {
   const [levels, setLevels] = useState([]);
@@ -17,6 +32,14 @@ function NewGame({ onReview }) {
   const [engineError, setEngineError] = useState("");
   const movesEndRef = useRef(null);
 
+  // Maestro
+  const [showEval, setShowEval] = usePref("showEval", false);
+  const [showCoach, setShowCoach] = usePref("showCoach", true);
+  const [insight, setInsight] = useState(null); // evaluación de la posición actual
+  const [hint, setHint] = useState(null); // { level: 1|2, bestUci, bestSan, fen }
+  const [coach, setCoach] = useState(null); // { move, loading }
+  const fenRef = useRef(START_FEN);
+
   useEffect(() => {
     GetLevels().then(setLevels).catch((e) => setError(errorText(e)));
     EngineStatus().then(setEngineError).catch((e) => setEngineError(errorText(e)));
@@ -26,6 +49,17 @@ function NewGame({ onReview }) {
     const list = movesEndRef.current?.parentElement;
     if (list) list.scrollTop = list.scrollHeight;
   }, [state?.history?.length]);
+
+  // Al cambiar la posición: quitar la pista y, si hace falta, evaluar.
+  const fen = state?.fen ?? START_FEN;
+  useEffect(() => {
+    fenRef.current = fen;
+    setHint(null);
+    if (!showEval || !state || thinking) return;
+    GetInsight()
+      .then((ins) => ins.fen === fenRef.current && setInsight(ins))
+      .catch(() => {});
+  }, [fen, showEval, thinking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function botTurn() {
     setThinking(true);
@@ -41,6 +75,8 @@ function NewGame({ onReview }) {
 
   async function start() {
     setError("");
+    setCoach(null);
+    setInsight(null);
     try {
       const st = await StartGame(color, Number(level));
       setState(st);
@@ -51,12 +87,37 @@ function NewGame({ onReview }) {
     }
   }
 
+  // El maestro comenta la jugada mientras el bot piensa la suya.
+  function coachMove(ply) {
+    setCoach({ move: null, loading: true, ply });
+    CoachLastMove()
+      .then((mv) => setCoach((c) => (c && c.ply === ply ? { move: mv, loading: false, ply } : c)))
+      .catch(() => setCoach(null));
+  }
+
   async function handleMove(uci) {
     setError("");
     try {
       const st = await PlayerMove(uci);
       setState(st);
+      if (showCoach) coachMove(st.history.length - 1);
       if (!st.over && st.turn !== st.playerColor) await botTurn();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  async function handleHint() {
+    // 1ª vez: qué pieza mover. 2ª vez: la jugada completa.
+    if (hint && hint.fen === fen) {
+      setHint({ ...hint, level: 2 });
+      return;
+    }
+    try {
+      const ins = await Hint();
+      if (ins.fen !== fenRef.current || !ins.bestUci) return;
+      setHint({ level: 1, bestUci: ins.bestUci, bestSan: ins.bestSan, fen: ins.fen });
+      setState((s) => (s ? { ...s, hints: (s.hints ?? 0) + 1 } : s));
     } catch (e) {
       setError(errorText(e));
     }
@@ -64,6 +125,7 @@ function NewGame({ onReview }) {
 
   async function handleUndo() {
     setError("");
+    setCoach(null);
     try {
       setState(await Undo());
     } catch (e) {
@@ -102,18 +164,29 @@ function NewGame({ onReview }) {
   const hist = state?.history ?? [];
   for (let i = 0; i < hist.length; i += 2) pairs.push([i / 2 + 1, hist[i], hist[i + 1]]);
 
+  const activeHint = hint && hint.fen === fen && myTurn ? hint : null;
+  const hintArrows =
+    activeHint?.level === 2
+      ? [{ startSquare: activeHint.bestUci.slice(0, 2), endSquare: activeHint.bestUci.slice(2, 4), color: "rgba(80, 200, 120, 0.85)" }]
+      : [];
+
   return (
     <div className="game-layout">
-      <GameBoard
-        fen={state?.fen ?? START_FEN}
-        orientation={orientation}
-        legalMoves={myTurn ? state.legalMoves : []}
-        lastMove={state?.lastMove ?? ""}
-        inCheck={state?.inCheck ?? false}
-        turn={state?.turn ?? "w"}
-        interactive={!!myTurn}
-        onMove={handleMove}
-      />
+      <div className="board-row">
+        {showEval && state && <EvalBar evaluation={insight?.fen === fen ? insight.eval : null} orientation={orientation} loading={insight?.fen !== fen} />}
+        <GameBoard
+          fen={fen}
+          orientation={orientation}
+          legalMoves={myTurn ? state.legalMoves : []}
+          lastMove={state?.lastMove ?? ""}
+          inCheck={state?.inCheck ?? false}
+          turn={state?.turn ?? "w"}
+          interactive={!!myTurn}
+          onMove={handleMove}
+          hintSquare={activeHint ? activeHint.bestUci.slice(0, 2) : null}
+          arrows={hintArrows}
+        />
+      </div>
 
       <aside className="side-panel">
         {engineError && <div className="alert">⚠ {engineError}</div>}
@@ -173,14 +246,91 @@ function NewGame({ onReview }) {
 
             {playing && (
               <div className="actions">
+                <button onClick={handleHint} disabled={!myTurn} title="1ª vez: qué pieza mover. 2ª vez: la jugada.">
+                  💡 {activeHint?.level === 1 ? "Ver jugada" : "Pista"}
+                </button>
                 <button onClick={handleUndo} disabled={thinking}>↶ Deshacer</button>
                 <button onClick={handleResign} disabled={thinking}>⚑ Rendirse</button>
               </div>
             )}
+            {activeHint && (
+              <p className="hint-text">
+                {activeHint.level === 1
+                  ? "Mueve la pieza marcada en verde."
+                  : <>La mejor jugada es <strong>{figurine(activeHint.bestSan)}</strong>.</>}
+              </p>
+            )}
+            {state.hints > 0 && <p className="muted small">Pistas usadas: {state.hints}</p>}
+          </section>
+        )}
+
+        {state && showCoach && <CoachPanel coach={coach} />}
+
+        {state && (
+          <section className="toggles">
+            <label>
+              <input type="checkbox" checked={showCoach} onChange={(e) => setShowCoach(e.target.checked)} />
+              Comentarios del maestro
+            </label>
+            <label>
+              <input type="checkbox" checked={showEval} onChange={(e) => setShowEval(e.target.checked)} />
+              Barra de evaluación
+            </label>
           </section>
         )}
       </aside>
     </div>
+  );
+}
+
+const DEFAULT_COMMENT = {
+  best: "¡Muy bien! Es justo lo que habría jugado Stockfish.",
+  excellent: "Casi tan buena como la mejor.",
+  good: "Jugada correcta.",
+  inaccuracy: "No está mal, pero había algo mejor.",
+  mistake: "Esta jugada empeora tu posición.",
+  blunder: "Cuidado: esta jugada es un error grave.",
+};
+
+function CoachPanel({ coach }) {
+  if (!coach) {
+    return (
+      <section className="coach">
+        <p className="coach-title">🎓 Maestro</p>
+        <p className="muted small">Haz una jugada y te diré qué tal ha estado.</p>
+      </section>
+    );
+  }
+  if (coach.loading || !coach.move) {
+    return (
+      <section className="coach">
+        <p className="coach-title">🎓 Maestro</p>
+        <p className="muted small">Mirando tu jugada…</p>
+      </section>
+    );
+  }
+  const mv = coach.move;
+  const info = MOVE_CLASSES[mv.class];
+  return (
+    <section className="coach" style={{ borderLeftColor: info.color }}>
+      <p className="coach-title">
+        🎓 <strong>{figurine(mv.san)}</strong>{" "}
+        <span style={{ color: info.color }}>
+          {info.symbol} {info.label}
+        </span>
+      </p>
+      {!mv.explanation?.length && <p>{DEFAULT_COMMENT[mv.class]}</p>}
+      {mv.explanation?.map((t, i) => (
+        <p key={i}>
+          <CoachText text={t} />
+        </p>
+      ))}
+      {mv.class !== "best" && mv.bestSan && ["inaccuracy", "mistake", "blunder"].includes(mv.class) && (
+        <p className="muted small">
+          Mejor era <strong>{figurine(mv.bestSan)}</strong>.
+        </p>
+      )}
+    </section>
   );
 }
 

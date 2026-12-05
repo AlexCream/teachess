@@ -47,6 +47,7 @@ export namespace analisis {
 	    winLoss: number;
 	    accuracy: number;
 	    class: string;
+	    explanation: string[];
 	
 	    static createFrom(source: any = {}) {
 	        return new Move(source);
@@ -68,6 +69,7 @@ export namespace analisis {
 	        this.winLoss = source["winLoss"];
 	        this.accuracy = source["accuracy"];
 	        this.class = source["class"];
+	        this.explanation = source["explanation"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -188,6 +190,7 @@ export namespace gameplay {
 	    level: number;
 	    pgn: string;
 	    savedId: number;
+	    hints: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new State(source);
@@ -209,6 +212,7 @@ export namespace gameplay {
 	        this.level = source["level"];
 	        this.pgn = source["pgn"];
 	        this.savedId = source["savedId"];
+	        this.hints = source["hints"];
 	    }
 	}
 
@@ -252,6 +256,42 @@ export namespace main {
 	        this.startFen = source["startFen"];
 	        this.moves = this.convertValues(source["moves"], gameplay.ReplayMove);
 	        this.analysis = this.convertValues(source["analysis"], analisis.Game);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class Insight {
+	    fen: string;
+	    eval: analisis.Eval;
+	    bestUci: string;
+	    bestSan: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Insight(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.fen = source["fen"];
+	        this.eval = this.convertValues(source["eval"], analisis.Eval);
+	        this.bestUci = source["bestUci"];
+	        this.bestSan = source["bestSan"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

@@ -62,7 +62,7 @@ button.primary:hover { background: #7ab3ff; }
 }
 .board-wrap {
     position: relative;
-    width: min(640px, calc(100vh - 110px), calc(100vw - 360px));
+    width: min(640px, calc(100vh - 110px), calc(100vw - 400px));
     min-width: 320px;
     flex-shrink: 0;
 }
@@ -161,3 +161,40 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 .moves .move.current { background: var(--accent); color: #0b1422; }
 .moves .move .cls { margin-left: 3px; font-weight: 700; }
 .moves .move.current .cls { color: #0b1422 !important; }
+
+/* Maestro */
+.board-row { display: flex; gap: 8px; align-items: stretch; }
+.eval-bar {
+    position: relative;
+    width: 26px;
+    flex-shrink: 0;
+    background: #333;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column-reverse; /* blanco abajo */
+}
+.eval-bar.flipped { flex-direction: column; }
+.eval-bar.loading { opacity: 0.6; }
+.eval-white { background: #eee; transition: height 0.4s ease; }
+.eval-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+.eval-bar .eval-text.on-white { bottom: 4px; color: #222; }
+.eval-bar .eval-text.on-black { top: 4px; color: #eee; }
+.eval-bar.flipped .eval-text.on-white { top: 4px; bottom: auto; }
+.eval-bar.flipped .eval-text.on-black { bottom: 4px; top: auto; }
+
+.coach { border-left: 4px solid var(--accent); }
+.coach p { margin: 0 0 6px; }
+.coach-title { font-size: 1.05rem; }
+.san { white-space: nowrap; }
+.hint-text { margin: 8px 0 0; color: #8fe0a8; }
+.toggles { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px !important; }
+.toggles label { display: flex; gap: 8px; align-items: center; color: var(--muted); cursor: pointer; }
+.explanation { color: var(--text); }

@@ -2,6 +2,7 @@ package analisis
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"teachess/functions/bot"
@@ -44,6 +45,9 @@ func TestFoolsMateAnalysis(t *testing.T) {
 		t.Logf("%s %-5s %-10s antes %6s después %6s mejor %-5s pérdida %4.1f",
 			m.Color, m.SAN, m.Class, m.EvalBefore.Text, m.EvalAfter.Text, m.BestSAN, m.WinLoss)
 	}
+	if len(g4.Explanation) == 0 || !strings.Contains(g4.Explanation[0], "permite mate en 1") {
+		t.Errorf("2. g4 debería explicar el mate: %v", g4.Explanation)
+	}
 	t.Logf("precisión blancas %.1f negras %.1f", g.White.Accuracy, g.Black.Accuracy)
 }
 
@@ -59,7 +63,26 @@ func TestHangingQueen(t *testing.T) {
 	if q.SAN != "Qxf7+" || q.Class != ClassBlunder {
 		t.Errorf("3. Qxf7+ debería ser error grave: %+v", q)
 	}
+	if len(q.Explanation) == 0 || !strings.Contains(q.Explanation[0], "dama") {
+		t.Errorf("3. Qxf7+ debería explicar que se pierde la dama: %v", q.Explanation)
+	}
+	t.Logf("explicación: %v", q.Explanation)
 	if g.Moves[5].BestSAN == "" {
 		t.Error("falta la mejor jugada")
+	}
+}
+
+// TestExplanations analiza una partida con errores típicos y muestra lo que
+// diría el maestro (para revisar a ojo con go test -v).
+func TestExplanations(t *testing.T) {
+	eng := startEngine(t)
+	// 3... Nd4?? deja e5 / 4. Nxe5 permite ... ; 5. Nc3?? permite horquilla, etc.
+	pgn := "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1"
+	g, err := AnalyzePGN(context.Background(), eng, pgn, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range g.Moves {
+		t.Logf("%s %-6s %-10s %v", m.Color, m.SAN, m.Class, m.Explanation)
 	}
 }

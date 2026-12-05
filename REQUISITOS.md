@@ -50,8 +50,8 @@ App de escritorio para aprender ajedrez: jugar contra Stockfish y tener un "maes
 ## Orden aproximado
 
 1. ~~Que compile y jugar una partida contra Stockfish~~ ✔
-2. Guardar y revisar partidas
-3. Maestro básico (pistas, calificar jugadas)
+2. ~~Guardar y revisar partidas~~ ✔
+3. ~~Maestro básico (pistas, calificar jugadas)~~ ✔ (explicaciones por reglas, sin IA)
 4. Empaquetar y publicar
 5. Lo demás
 

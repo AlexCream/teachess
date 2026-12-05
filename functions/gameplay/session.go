@@ -29,6 +29,7 @@ type State struct {
 	Level       int      `json:"level"`
 	PGN         string   `json:"pgn"`
 	SavedID     int64    `json:"savedId"` // id en la BD cuando la partida terminó y se guardó
+	Hints       int      `json:"hints"`   // pistas usadas en la partida
 }
 
 // Session es una partida del jugador contra el bot.
@@ -39,6 +40,7 @@ type Session struct {
 	playerColor chess.Color
 	level       bot.Level
 	resigned    bool
+	hints       int // pistas usadas
 }
 
 // ErrGameOver se devuelve al intentar jugar en una partida terminada.
@@ -184,6 +186,7 @@ func (s *Session) State() State {
 		Level:       s.level.Number,
 		PGN:         s.game.String(),
 		LegalMoves:  []string{},
+		Hints:       s.hints,
 	}
 	if n := len(s.moves); n > 0 {
 		st.LastMove = s.moves[n-1]
@@ -253,4 +256,26 @@ func reasonText(m chess.Method) string {
 		return "Tablas de mutuo acuerdo"
 	}
 	return ""
+}
+
+// Position devuelve la posición actual (inmutable: se puede usar fuera del lock).
+func (s *Session) Position() *chess.Position { return s.game.Position() }
+
+// LastPlayerMove devuelve la última jugada del jugador con la posición
+// anterior y la posterior. ok es false si aún no ha jugado.
+func (s *Session) LastPlayerMove() (ply int, before *chess.Position, m *chess.Move, after *chess.Position, ok bool) {
+	positions := s.game.Positions()
+	moves := s.game.Moves()
+	for i := len(moves) - 1; i >= 0; i-- {
+		if positions[i].Turn() == s.playerColor {
+			return i, positions[i], moves[i], positions[i+1], true
+		}
+	}
+	return 0, nil, nil, nil, false
+}
+
+// UseHint cuenta una pista usada y devuelve el total.
+func (s *Session) UseHint() int {
+	s.hints++
+	return s.hints
 }

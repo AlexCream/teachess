@@ -29,6 +29,8 @@ type App struct {
 	analysisMu     sync.Mutex
 	analysisCancel context.CancelFunc
 
+	insights insightCache // evaluaciones del maestro en vivo, por FEN
+
 	mu      sync.Mutex
 	session *gameplay.Session
 	savedID int64 // id en la BD de la partida actual, 0 si no se ha guardado

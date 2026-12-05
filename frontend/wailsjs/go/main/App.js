@@ -14,6 +14,10 @@ export function CancelAnalysis() {
   return window['go']['main']['App']['CancelAnalysis']();
 }
 
+export function CoachLastMove() {
+  return window['go']['main']['App']['CoachLastMove']();
+}
+
 export function DeleteGame(arg1) {
   return window['go']['main']['App']['DeleteGame'](arg1);
 }
@@ -26,12 +30,20 @@ export function GetGame(arg1) {
   return window['go']['main']['App']['GetGame'](arg1);
 }
 
+export function GetInsight() {
+  return window['go']['main']['App']['GetInsight']();
+}
+
 export function GetLevels() {
   return window['go']['main']['App']['GetLevels']();
 }
 
 export function GetState() {
   return window['go']['main']['App']['GetState']();
+}
+
+export function Hint() {
+  return window['go']['main']['App']['Hint']();
 }
 
 export function ListGames() {

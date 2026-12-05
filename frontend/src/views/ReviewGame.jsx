@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import EvalGraph from "../assets/components/EvalGraph";
+import CoachText from "../assets/components/CoachText";
 import { AnalyzeGame, CancelAnalysis, GetGame } from "../../wailsjs/go/main/App";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { CLASS_ORDER, MOVE_CLASSES, errorText, figurine, formatDate, outcomeFor, scrollIntoList } from "../utils/chess";
@@ -198,6 +199,11 @@ function ReviewGame({ gameId, onOpenList }) {
                 )}
                 {evalNow && <span className="eval-chip">{evalNow.text}</span>}
               </p>
+              {am?.explanation?.map((t, i) => (
+                <p key={i} className="explanation">
+                  <CoachText text={t} />
+                </p>
+              ))}
               {am && am.class !== "best" && am.bestSan && (
                 <p>
                   La mejor era <strong>{figurine(am.bestSan)}</strong> ({am.evalBefore.text}).

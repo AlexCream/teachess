@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"teachess/functions/bot"
+	"teachess/functions/coach"
 	"teachess/functions/gameplay"
 
 	"github.com/notnil/chess"
@@ -17,7 +18,7 @@ import (
 
 // Version cambia cuando cambia el formato o el método del análisis, para
 // poder recalcular análisis guardados con una versión anterior.
-const Version = 1
+const Version = 3
 
 // Límites de búsqueda por posición: suficiente para un análisis útil sin
 // hacer esperar demasiado (una partida de 40 jugadas ≈ 20–40 s).
@@ -57,6 +58,8 @@ type Move struct {
 	WinLoss    float64  `json:"winLoss"`  // % de probabilidad de ganar perdido con la jugada
 	Accuracy   float64  `json:"accuracy"` // 0–100
 	Class      string   `json:"class"`
+	// Explanation son frases del maestro; las jugadas van entre {{ }} en SAN.
+	Explanation []string `json:"explanation"`
 }
 
 // Summary resume las jugadas de un bando.
@@ -88,28 +91,13 @@ func AnalyzePGN(ctx context.Context, eng *bot.Engine, pgn string, progress Progr
 	moves := g.Moves()
 
 	// 1. Evaluar todas las posiciones.
-	type posInfo struct {
-		eval Eval
-		best string
-		pv   []string
-	}
-	infos := make([]posInfo, len(positions))
+	infos := make([]PosInfo, len(positions))
 	for i, pos := range positions {
-		if err := ctx.Err(); err != nil {
+		info, err := EvalPosition(ctx, eng, pos, Limits)
+		if err != nil {
 			return Game{}, err
 		}
-		switch pos.Status() {
-		case chess.Checkmate:
-			infos[i].eval = matedEval(pos.Turn())
-		case chess.Stalemate:
-			infos[i].eval = toWhite(bot.Score{CP: 0}, pos.Turn())
-		default:
-			a, err := eng.Analyze(ctx, pos.String(), Limits)
-			if err != nil {
-				return Game{}, err
-			}
-			infos[i] = posInfo{eval: toWhite(a.Score, pos.Turn()), best: a.BestMove, pv: a.PV}
-		}
+		infos[i] = info
 		if progress != nil {
 			progress(i+1, len(positions))
 		}
@@ -124,50 +112,102 @@ func AnalyzePGN(ctx context.Context, eng *bot.Engine, pgn string, progress Progr
 		Black:   Summary{Counts: map[string]int{}},
 	}
 	for i := range infos {
-		res.Evals[i] = infos[i].eval
+		res.Evals[i] = infos[i].Eval
 	}
 	var accW, accB []float64
 	for i, m := range moves {
-		before, after := positions[i], positions[i+1]
-		mover := before.Turn()
-		uci := chess.UCINotation{}.Encode(before, m)
-
-		wpBefore := winPct(infos[i].eval.CP, mover)
-		wpAfter := winPct(infos[i+1].eval.CP, mover)
-		loss := math.Max(0, wpBefore-wpAfter)
-		acc := moveAccuracy(loss)
-
-		mv := Move{
-			Ply:        i,
-			Color:      colorCode(mover),
-			SAN:        chess.AlgebraicNotation{}.Encode(before, m),
-			UCI:        uci,
-			FENBefore:  before.String(),
-			FENAfter:   after.String(),
-			EvalBefore: infos[i].eval,
-			EvalAfter:  infos[i+1].eval,
-			BestUCI:    infos[i].best,
-			WinLoss:    round1(loss),
-			Accuracy:   round1(acc),
-			Class:      classify(uci, infos[i].best, loss),
-		}
-		mv.BestSAN, mv.BestLine = sanLine(before, infos[i].pv, 6)
-		if mv.BestSAN == "" && infos[i].best != "" {
-			mv.BestSAN, _ = sanLine(before, []string{infos[i].best}, 1)
-		}
+		mv := BuildMove(i, positions[i], m, positions[i+1], infos[i], infos[i+1])
 		res.Moves = append(res.Moves, mv)
-
-		if mover == chess.White {
-			accW = append(accW, acc)
+		if mv.Color == "w" {
+			accW = append(accW, mv.Accuracy)
 			res.White.Counts[mv.Class]++
 		} else {
-			accB = append(accB, acc)
+			accB = append(accB, mv.Accuracy)
 			res.Black.Counts[mv.Class]++
 		}
 	}
 	res.White.Accuracy = round1(mean(accW))
 	res.Black.Accuracy = round1(mean(accB))
 	return res, nil
+}
+
+// PosInfo es la evaluación de una posición.
+type PosInfo struct {
+	Eval Eval
+	Best string   // mejor jugada en UCI
+	PV   []string // mejor línea en UCI
+}
+
+// EvalPosition evalúa una posición (sin llamar al motor si ya terminó).
+func EvalPosition(ctx context.Context, eng *bot.Engine, pos *chess.Position, lim bot.SearchLimits) (PosInfo, error) {
+	if err := ctx.Err(); err != nil {
+		return PosInfo{}, err
+	}
+	switch pos.Status() {
+	case chess.Checkmate:
+		return PosInfo{Eval: matedEval(pos.Turn())}, nil
+	case chess.Stalemate:
+		return PosInfo{Eval: toWhite(bot.Score{CP: 0}, pos.Turn())}, nil
+	}
+	a, err := eng.Analyze(ctx, pos.String(), lim)
+	if err != nil {
+		return PosInfo{}, err
+	}
+	return PosInfo{Eval: toWhite(a.Score, pos.Turn()), Best: a.BestMove, PV: a.PV}, nil
+}
+
+// BuildMove califica y explica la jugada m (de before a after).
+func BuildMove(ply int, before *chess.Position, m *chess.Move, after *chess.Position, ib, ia PosInfo) Move {
+	mover := before.Turn()
+	uci := m.String()
+	wpBefore := winPct(ib.Eval.CP, mover)
+	wpAfter := winPct(ia.Eval.CP, mover)
+	loss := math.Max(0, wpBefore-wpAfter)
+
+	mv := Move{
+		Ply:        ply,
+		Color:      colorCode(mover),
+		SAN:        chess.AlgebraicNotation{}.Encode(before, m),
+		UCI:        uci,
+		FENBefore:  before.String(),
+		FENAfter:   after.String(),
+		EvalBefore: ib.Eval,
+		EvalAfter:  ia.Eval,
+		BestUCI:    ib.Best,
+		WinLoss:    round1(loss),
+		Accuracy:   round1(moveAccuracy(loss)),
+		Class:      classify(uci, ib.Best, loss),
+	}
+	mv.BestSAN, mv.BestLine = sanLine(before, ib.PV, 6)
+	if mv.BestSAN == "" && ib.Best != "" {
+		mv.BestSAN, _ = sanLine(before, []string{ib.Best}, 1)
+	}
+	mv.Explanation = coach.Explain(coach.Input{
+		Before:     before,
+		After:      after,
+		Played:     m,
+		BestPV:     ib.PV,
+		ReplyPV:    ia.PV,
+		Class:      mv.Class,
+		MateBefore: moverMate(ib.Eval, mover),
+		MateAfter:  moverMate(ia.Eval, mover),
+	})
+	if mv.Explanation == nil {
+		mv.Explanation = []string{}
+	}
+	return mv
+}
+
+// moverMate pasa un mate (punto de vista blanco) al del bando c.
+// Un jaque mate ya dado cuenta como 0 (no hay "mate en N" pendiente).
+func moverMate(e Eval, c chess.Color) int {
+	if !e.IsMate || e.Mate == 0 {
+		return 0
+	}
+	if c == chess.Black {
+		return -e.Mate
+	}
+	return e.Mate
 }
 
 // classify asigna la calificación según el % de victoria perdido.
