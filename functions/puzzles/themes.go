@@ -96,7 +96,7 @@ var hiddenThemes = map[string]bool{
 
 // Describe devuelve los temas de un puzzle que vale la pena enseñar.
 func Describe(keys []string) []Theme {
-	var out []Theme
+	out := []Theme{} // nunca nil: en JSON tiene que ser [] y no null
 	for _, k := range keys {
 		if hiddenThemes[k] {
 			continue

@@ -36,7 +36,7 @@ function EvalGraph({ evals, moves, current, onSelect }) {
           <circle key={i} cx={x(i + 1)} cy={y(evals[i + 1].cp)} r="2.6" fill={MOVE_CLASSES[m.class].color} />
         ) : null
       )}
-      <line x1={curX} x2={curX} y1="0" y2={H} stroke="#5aa0ff" strokeWidth="1.5" />
+      <line x1={curX} x2={curX} y1="0" y2={H} stroke="#4f46e5" strokeWidth="1.5" />
     </svg>
   );
 }

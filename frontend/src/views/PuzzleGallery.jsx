@@ -1,6 +1,7 @@
 // PuzzleGallery.jsx — todos los puzzles en miniatura, con filtros y orden.
 import { useEffect, useState } from "react";
 import MiniBoard from "../assets/components/MiniBoard";
+import Icon from "../assets/components/Icon";
 import { ListPuzzles } from "../../wailsjs/go/main/App";
 import { errorText, formatDate } from "../utils/chess";
 
@@ -106,7 +107,7 @@ function PuzzleGallery({ themes, active, refresh, onOpen }) {
       {!data && !error && <p className="muted">Cargando…</p>}
       {data && data.total === 0 && (
         <div className="card empty-state">
-          <p className="empty-icon" aria-hidden="true">🧩</p>
+          <p className="empty-icon" aria-hidden="true"><Icon name="puzzle" size={56} /></p>
           <h2>No hay puzzles con estos filtros</h2>
           <p className="muted">
             {status === "failed" ? "¡No tienes puzzles fallados! " : ""}Prueba con otro tema, estado o dificultad.
@@ -134,7 +135,7 @@ function PuzzleGallery({ themes, active, refresh, onOpen }) {
                         {badge && <span className={`badge ${badge.kind}`}>{badge.text}</span>}
                       </span>
                       <span className="muted small card-themes">
-                        {p.themes.slice(0, 2).map((t) => t.name).join(" · ") || "Táctica"}
+                        {(p.themes ?? []).slice(0, 2).map((t) => t.name).join(" · ") || "Táctica"}
                       </span>
                       <span className="muted small">
                         <span className={`turn-dot ${p.playerColor === "b" ? "black" : "white"}`} aria-hidden="true" />{" "}
@@ -149,11 +150,11 @@ function PuzzleGallery({ themes, active, refresh, onOpen }) {
           </ul>
           {data.pages > 1 && (
             <nav className="pager" aria-label="Páginas">
-              <button onClick={() => setPage(0)} disabled={data.page === 0} aria-label="Primera página">⏮</button>
-              <button onClick={() => setPage(data.page - 1)} disabled={data.page === 0}>◀ Anterior</button>
+              <button onClick={() => setPage(0)} disabled={data.page === 0} aria-label="Primera página"><Icon name="first" /></button>
+              <button onClick={() => setPage(data.page - 1)} disabled={data.page === 0}><Icon name="prev" /> Anterior</button>
               <span className="muted">Página {data.page + 1} de {data.pages}</span>
-              <button onClick={() => setPage(data.page + 1)} disabled={data.page >= data.pages - 1}>Siguiente ▶</button>
-              <button onClick={() => setPage(data.pages - 1)} disabled={data.page >= data.pages - 1} aria-label="Última página">⏭</button>
+              <button onClick={() => setPage(data.page + 1)} disabled={data.page >= data.pages - 1}>Siguiente <Icon name="next" /></button>
+              <button onClick={() => setPage(data.pages - 1)} disabled={data.page >= data.pages - 1} aria-label="Última página"><Icon name="last" /></button>
             </nav>
           )}
         </>

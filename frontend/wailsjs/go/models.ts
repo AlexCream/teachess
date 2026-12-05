@@ -155,6 +155,26 @@ export namespace bot {
 
 export namespace gameplay {
 	
+	export class Options {
+	    mode: string;
+	    color: string;
+	    level: number;
+	    fen: string;
+	    name: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Options(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mode = source["mode"];
+	        this.color = source["color"];
+	        this.level = source["level"];
+	        this.fen = source["fen"];
+	        this.name = source["name"];
+	    }
+	}
 	export class ReplayMove {
 	    san: string;
 	    uci: string;
@@ -179,6 +199,8 @@ export namespace gameplay {
 	    fen: string;
 	    turn: string;
 	    playerColor: string;
+	    mode: string;
+	    startFen: string;
 	    legalMoves: string[];
 	    lastMove: string;
 	    history: string[];
@@ -202,6 +224,8 @@ export namespace gameplay {
 	        this.fen = source["fen"];
 	        this.turn = source["turn"];
 	        this.playerColor = source["playerColor"];
+	        this.mode = source["mode"];
+	        this.startFen = source["startFen"];
 	        this.legalMoves = source["legalMoves"];
 	        this.lastMove = source["lastMove"];
 	        this.history = source["history"];
@@ -267,11 +291,15 @@ export namespace lessons {
 	    }
 	}
 	export class Task {
+	    kind?: string;
 	    prompt: string;
 	    moves?: string[];
 	    goal?: string;
 	    hint: string;
 	    success: string;
+	    squares?: string[];
+	    options?: string[];
+	    answer?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Task(source);
@@ -279,11 +307,15 @@ export namespace lessons {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
 	        this.prompt = source["prompt"];
 	        this.moves = source["moves"];
 	        this.goal = source["goal"];
 	        this.hint = source["hint"];
 	        this.success = source["success"];
+	        this.squares = source["squares"];
+	        this.options = source["options"];
+	        this.answer = source["answer"];
 	    }
 	}
 	export class Step {
@@ -331,6 +363,7 @@ export namespace lessons {
 	    group: string;
 	    title: string;
 	    summary: string;
+	    keyPoints: string[];
 	    steps: Step[];
 	
 	    static createFrom(source: any = {}) {
@@ -343,6 +376,7 @@ export namespace lessons {
 	        this.group = source["group"];
 	        this.title = source["title"];
 	        this.summary = source["summary"];
+	        this.keyPoints = source["keyPoints"];
 	        this.steps = this.convertValues(source["steps"], Step);
 	    }
 	
@@ -375,12 +409,14 @@ export namespace main {
 	    name: string;
 	    playerName: string;
 	    playerColor: string;
+	    kind: string;
 	    level: number;
 	    result: string;
 	    reason: string;
 	    plyCount: number;
 	    analyzed: boolean;
 	    createdAt: string;
+	    finalFen: string;
 	    pgn: string;
 	    startFen: string;
 	    moves: gameplay.ReplayMove[];
@@ -397,12 +433,14 @@ export namespace main {
 	        this.name = source["name"];
 	        this.playerName = source["playerName"];
 	        this.playerColor = source["playerColor"];
+	        this.kind = source["kind"];
 	        this.level = source["level"];
 	        this.result = source["result"];
 	        this.reason = source["reason"];
 	        this.plyCount = source["plyCount"];
 	        this.analyzed = source["analyzed"];
 	        this.createdAt = source["createdAt"];
+	        this.finalFen = source["finalFen"];
 	        this.pgn = source["pgn"];
 	        this.startFen = source["startFen"];
 	        this.moves = this.convertValues(source["moves"], gameplay.ReplayMove);
@@ -428,6 +466,24 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class ImportResult {
+	    imported: number;
+	    firstId: number;
+	    errors: string[];
+	    canceled: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ImportResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.imported = source["imported"];
+	        this.firstId = source["firstId"];
+	        this.errors = source["errors"];
+	        this.canceled = source["canceled"];
+	    }
+	}
 	export class Insight {
 	    fen: string;
 	    eval: analisis.Eval;
@@ -444,6 +500,54 @@ export namespace main {
 	        this.eval = this.convertValues(source["eval"], analisis.Eval);
 	        this.bestUci = source["bestUci"];
 	        this.bestSan = source["bestSan"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class PositionCheck {
+	    fen: string;
+	    error: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PositionCheck(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.fen = source["fen"];
+	        this.error = source["error"];
+	    }
+	}
+	export class ProfileStats {
+	    games: storage.GameStats;
+	    puzzles: storage.PuzzleStats;
+	    activeDays: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ProfileStats(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.games = this.convertValues(source["games"], storage.GameStats);
+	        this.puzzles = this.convertValues(source["puzzles"], storage.PuzzleStats);
+	        this.activeDays = source["activeDays"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -697,17 +801,61 @@ export namespace puzzles {
 
 export namespace storage {
 	
+	export class Board {
+	    id: number;
+	    name: string;
+	    fen: string;
+	    createdAt: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Board(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.fen = source["fen"];
+	        this.createdAt = source["createdAt"];
+	    }
+	}
+	export class GameStats {
+	    botGames: number;
+	    wins: number;
+	    draws: number;
+	    losses: number;
+	    bestLevel: number;
+	    human: number;
+	    imported: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new GameStats(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.botGames = source["botGames"];
+	        this.wins = source["wins"];
+	        this.draws = source["draws"];
+	        this.losses = source["losses"];
+	        this.bestLevel = source["bestLevel"];
+	        this.human = source["human"];
+	        this.imported = source["imported"];
+	    }
+	}
 	export class GameSummary {
 	    id: number;
 	    name: string;
 	    playerName: string;
 	    playerColor: string;
+	    kind: string;
 	    level: number;
 	    result: string;
 	    reason: string;
 	    plyCount: number;
 	    analyzed: boolean;
 	    createdAt: string;
+	    finalFen: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new GameSummary(source);
@@ -719,12 +867,14 @@ export namespace storage {
 	        this.name = source["name"];
 	        this.playerName = source["playerName"];
 	        this.playerColor = source["playerColor"];
+	        this.kind = source["kind"];
 	        this.level = source["level"];
 	        this.result = source["result"];
 	        this.reason = source["reason"];
 	        this.plyCount = source["plyCount"];
 	        this.analyzed = source["analyzed"];
 	        this.createdAt = source["createdAt"];
+	        this.finalFen = source["finalFen"];
 	    }
 	}
 	export class PuzzleStats {

@@ -4,6 +4,11 @@
     "group": "Fundamentos",
     "title": "Cómo se mueven las piezas",
     "summary": "Torre, alfil, dama, caballo, rey y peón.",
+    "keyPoints": [
+      "Torre: filas y columnas. Alfil: diagonales. Dama: ambas cosas.",
+      "El caballo salta en «L» y puede pasar por encima de otras piezas.",
+      "El peón avanza recto pero captura en diagonal."
+    ],
     "steps": [
       {
         "title": "El tablero",
@@ -12,7 +17,20 @@
           "Las blancas empiezan abajo y siempre mueven primero. Cada bando tiene 16 piezas: 8 peones, 2 torres, 2 caballos, 2 alfiles, 1 dama y 1 rey."
         ],
         "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        "highlights": ["e4", "d5"]
+        "highlights": [
+          "e4",
+          "d5"
+        ],
+        "task": {
+          "kind": "squares",
+          "prompt": "Encuentra en el tablero las casillas c3 y f6: tócalas.",
+          "squares": [
+            "c3",
+            "f6"
+          ],
+          "hint": "Primero la letra (columna, de izquierda a derecha) y luego el número (fila, de abajo arriba).",
+          "success": "¡Eso es! Ya sabes leer el tablero."
+        }
       },
       {
         "title": "La torre",
@@ -21,10 +39,17 @@
           "Captura ocupando la casilla de la pieza rival."
         ],
         "fen": "k7/8/8/3n4/8/8/3R4/7K w - - 0 1",
-        "arrows": [["d2", "d5"]],
+        "arrows": [
+          [
+            "d2",
+            "d5"
+          ]
+        ],
         "task": {
           "prompt": "Captura el caballo con la torre.",
-          "moves": ["d2d5"],
+          "moves": [
+            "d2d5"
+          ],
           "hint": "La torre está en la misma columna que el caballo.",
           "success": "¡Eso es! La torre recorrió la columna d hasta el caballo."
         }
@@ -37,7 +62,9 @@
         "fen": "k7/8/8/6r1/8/8/8/2B4K w - - 0 1",
         "task": {
           "prompt": "Captura la torre con el alfil.",
-          "moves": ["c1g5"],
+          "moves": [
+            "c1g5"
+          ],
           "hint": "Sigue la diagonal que sale de c1 hacia la derecha.",
           "success": "¡Bien! El alfil recorrió la diagonal c1–g5."
         }
@@ -50,7 +77,9 @@
         "fen": "k7/8/8/7b/8/8/8/3Q3K w - - 0 1",
         "task": {
           "prompt": "Captura el alfil con la dama.",
-          "moves": ["d1h5"],
+          "moves": [
+            "d1h5"
+          ],
           "hint": "El alfil está en una diagonal de la dama.",
           "success": "¡Correcto! La dama también se mueve en diagonal."
         }
@@ -64,7 +93,9 @@
         "fen": "k7/8/8/8/8/2r5/PPPP4/1N5K w - - 0 1",
         "task": {
           "prompt": "Salta por encima de los peones y captura la torre.",
-          "moves": ["b1c3"],
+          "moves": [
+            "b1c3"
+          ],
           "hint": "Dos casillas hacia arriba y una a la derecha.",
           "success": "¡Muy bien! Los peones no frenan al caballo."
         }
@@ -78,7 +109,9 @@
         "fen": "k7/8/8/3pp3/4P3/8/8/7K w - - 0 1",
         "task": {
           "prompt": "El peón de e4 está bloqueado. Captura con él.",
-          "moves": ["e4d5"],
+          "moves": [
+            "e4d5"
+          ],
           "hint": "Los peones capturan en diagonal.",
           "success": "¡Así es! Avanzar no podía, pero capturar en diagonal sí."
         }
@@ -89,36 +122,20 @@
           "El rey se mueve una sola casilla en cualquier dirección. Es la pieza más importante: si queda atrapado, se pierde la partida.",
           "El rey nunca puede ir a una casilla atacada por el rival."
         ],
-        "fen": "8/8/8/3k4/8/8/8/4K3 w - - 0 1",
-        "highlights": ["d4", "e4", "f4", "d3", "f3", "d2", "e2", "f2"]
-      }
-    ]
-  },
-  {
-    "id": "valor",
-    "group": "Fundamentos",
-    "title": "El valor de las piezas",
-    "summary": "Cuánto vale cada pieza y qué cambios convienen.",
-    "steps": [
-      {
-        "title": "Puntos de cada pieza",
-        "text": [
-          "Para saber si un cambio conviene se usan puntos: peón 1, caballo 3, alfil 3, torre 5 y dama 9. El rey no tiene valor porque no se puede cambiar.",
-          "Si das un caballo (3) por una torre (5), ganas 2 puntos: es lo que se llama «ganar la calidad»."
-        ],
-        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-      },
-      {
-        "title": "Elige la mejor captura",
-        "text": [
-          "Cuando puedes capturar varias piezas, normalmente conviene la de más valor."
-        ],
-        "fen": "k7/8/4q3/1p6/3N4/8/8/7K w - - 0 1",
+        "fen": "8/8/8/3k4/8/4K3/8/8 w - - 0 1",
         "task": {
-          "prompt": "El caballo puede capturar el peón o la dama. ¿Cuál eliges?",
-          "moves": ["d4e6"],
-          "hint": "La dama vale 9 puntos; el peón, 1.",
-          "success": "¡Claro! Ganas 9 puntos de golpe."
+          "kind": "squares",
+          "prompt": "Toca todas las casillas a las que puede ir el rey blanco.",
+          "squares": [
+            "d2",
+            "e2",
+            "f2",
+            "d3",
+            "f3",
+            "f4"
+          ],
+          "hint": "Son las casillas de alrededor, menos las que ataca el rey negro (d4 y e4).",
+          "success": "¡Perfecto! d4 y e4 están prohibidas: las ataca el rey negro."
         }
       }
     ]
@@ -128,6 +145,11 @@
     "group": "Fundamentos",
     "title": "Movimientos especiales",
     "summary": "Enroque, captura al paso y coronación.",
+    "keyPoints": [
+      "Enroque: el rey se mueve dos casillas hacia la torre.",
+      "Captura al paso: solo justo después de que el peón rival avance dos casillas.",
+      "Un peón que llega al final se corona, casi siempre en dama."
+    ],
     "steps": [
       {
         "title": "Enroque corto",
@@ -138,7 +160,9 @@
         "fen": "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
         "task": {
           "prompt": "Enroca corto (hacia la torre de h1). Mueve el rey dos casillas.",
-          "moves": ["e1g1"],
+          "moves": [
+            "e1g1"
+          ],
           "hint": "Lleva el rey de e1 a g1.",
           "success": "¡Bien! El rey está en g1 y la torre en f1."
         }
@@ -151,7 +175,9 @@
         "fen": "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
         "task": {
           "prompt": "Ahora enroca largo.",
-          "moves": ["e1c1"],
+          "moves": [
+            "e1c1"
+          ],
           "hint": "Lleva el rey de e1 a c1.",
           "success": "¡Perfecto! El rey está en c1 y la torre en d1."
         }
@@ -163,10 +189,17 @@
           "Aquí las negras acaban de jugar {{d5}} desde d7."
         ],
         "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
-        "arrows": [["d7", "d5"]],
+        "arrows": [
+          [
+            "d7",
+            "d5"
+          ]
+        ],
         "task": {
           "prompt": "Captura al paso el peón de d5.",
-          "moves": ["e5d6"],
+          "moves": [
+            "e5d6"
+          ],
           "hint": "Tu peón va en diagonal a d6, la casilla por la que pasó el peón negro.",
           "success": "¡Eso es! El peón de d5 desaparece aunque tu peón fue a d6."
         }
@@ -179,7 +212,9 @@
         "fen": "4k3/1P6/8/8/8/8/8/4K3 w - - 0 1",
         "task": {
           "prompt": "Avanza el peón y corónalo en dama.",
-          "moves": ["b7b8q"],
+          "moves": [
+            "b7b8q"
+          ],
           "hint": "Lleva el peón a b8 y elige la dama.",
           "success": "¡Nueva dama! Además da jaque al rey negro."
         }
@@ -191,6 +226,11 @@
     "group": "Fundamentos",
     "title": "Jaque, jaque mate y ahogado",
     "summary": "Cómo se gana una partida y cómo se puede escapar un empate.",
+    "keyPoints": [
+      "Jaque: el rey está atacado.",
+      "Jaque mate: el rey está atacado y no tiene salida. Fin de la partida.",
+      "Ahogado: no hay jugadas legales sin estar en jaque. Es tablas."
+    ],
     "steps": [
       {
         "title": "Jaque",
@@ -200,7 +240,9 @@
         "fen": "4k3/8/8/8/8/8/8/R3K3 w - - 0 1",
         "task": {
           "prompt": "Da jaque al rey negro con la torre.",
-          "moves": ["a1a8"],
+          "moves": [
+            "a1a8"
+          ],
           "hint": "La torre ataca en línea recta: busca la fila o la columna del rey.",
           "success": "¡Jaque! El rey negro tendrá que moverse."
         }
@@ -226,7 +268,23 @@
           "Aquí juegan las negras: el rey no está en jaque, pero todas sus casillas están atacadas. ¡Tablas! Con mucha ventaja, asegúrate de dejarle siempre una jugada al rival hasta poder dar mate."
         ],
         "fen": "k7/8/1Q6/8/8/8/8/7K b - - 0 1",
-        "highlights": ["a7", "b7", "b8"]
+        "highlights": [
+          "a7",
+          "b7",
+          "b8"
+        ],
+        "task": {
+          "kind": "choice",
+          "prompt": "Juegan las negras. ¿Cómo termina la partida?",
+          "options": [
+            "Jaque mate: ganan las blancas",
+            "Tablas por ahogado",
+            "Las negras capturan la dama"
+          ],
+          "answer": 1,
+          "hint": "¿Está el rey negro en jaque ahora mismo? ¿Tiene alguna jugada?",
+          "success": "Correcto: no hay jaque y no hay jugadas, así que es ahogado (tablas)."
+        }
       },
       {
         "title": "Practica: mate con la dama",
@@ -244,10 +302,271 @@
     ]
   },
   {
+    "id": "salir-jaque",
+    "group": "Fundamentos",
+    "title": "Cómo salir del jaque",
+    "summary": "Las tres formas de defenderse de un jaque.",
+    "keyPoints": [
+      "Ante un jaque hay tres salidas: mover el rey, tapar o capturar.",
+      "Si puedes capturar la pieza que da jaque sin riesgo, suele ser lo mejor.",
+      "Si no hay ninguna salida, es jaque mate."
+    ],
+    "steps": [
+      {
+        "title": "1. Mover el rey",
+        "text": [
+          "Cuando te dan jaque tienes que resolverlo en la misma jugada. Hay tres formas: mover el rey, tapar el jaque o capturar la pieza que lo da.",
+          "La torre de h1 da jaque por la fila 1: aparta el rey a una casilla segura."
+        ],
+        "fen": "4k3/8/8/8/8/8/8/4K2r w - - 0 1",
+        "task": {
+          "prompt": "Mueve el rey fuera del jaque.",
+          "moves": [
+            "e1d2|e1e2|e1f2"
+          ],
+          "hint": "Sal de la fila 1: la torre la controla entera.",
+          "success": "¡Bien! Tu rey está a salvo."
+        }
+      },
+      {
+        "title": "2. Tapar el jaque",
+        "text": [
+          "Si la pieza que da jaque está lejos, puedes poner otra pieza en medio."
+        ],
+        "fen": "4k3/8/8/8/5B2/8/8/r3K3 w - - 0 1",
+        "task": {
+          "prompt": "Tapa el jaque con el alfil.",
+          "moves": [
+            "f4c1"
+          ],
+          "hint": "Busca una casilla de la fila 1 entre la torre y el rey a la que llegue el alfil.",
+          "success": "¡Tapado! Y además el alfil está a salvo."
+        }
+      },
+      {
+        "title": "3. Capturar la pieza",
+        "text": [
+          "La mejor defensa suele ser capturar a quien da jaque, si puedes hacerlo con seguridad."
+        ],
+        "fen": "4k3/8/8/8/8/8/3q4/4K3 w - - 0 1",
+        "task": {
+          "prompt": "Captura la pieza que da jaque.",
+          "moves": [
+            "e1d2"
+          ],
+          "hint": "La dama está pegada a tu rey y nadie la defiende.",
+          "success": "¡Te has comido la dama!"
+        }
+      }
+    ]
+  },
+  {
+    "id": "valor",
+    "group": "Fundamentos",
+    "title": "El valor de las piezas",
+    "summary": "Cuánto vale cada pieza y qué cambios convienen.",
+    "keyPoints": [
+      "Peón 1, caballo 3, alfil 3, torre 5, dama 9.",
+      "El rey no tiene precio: si lo pierdes, pierdes la partida.",
+      "Cambia piezas solo cuando ganes valor o te convenga."
+    ],
+    "steps": [
+      {
+        "title": "Puntos de cada pieza",
+        "text": [
+          "Para saber si un cambio conviene se usan puntos: peón 1, caballo 3, alfil 3, torre 5 y dama 9. El rey no tiene valor porque no se puede cambiar.",
+          "Si das un caballo (3) por una torre (5), ganas 2 puntos: es lo que se llama «ganar la calidad»."
+        ],
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "task": {
+          "kind": "choice",
+          "prompt": "¿Qué cambio te conviene más?",
+          "options": [
+            "Dar tu torre (5) por un alfil (3)",
+            "Dar tu caballo (3) por una torre (5)",
+            "Dar tu dama (9) por un caballo (3)"
+          ],
+          "answer": 1,
+          "hint": "Resta lo que das de lo que recibes.",
+          "success": "¡Bien! Das 3 y recibes 5: ganas la calidad."
+        }
+      },
+      {
+        "title": "Elige la mejor captura",
+        "text": [
+          "Cuando puedes capturar varias piezas, normalmente conviene la de más valor."
+        ],
+        "fen": "k7/8/4q3/1p6/3N4/8/8/7K w - - 0 1",
+        "task": {
+          "prompt": "El caballo puede capturar el peón o la dama. ¿Cuál eliges?",
+          "moves": [
+            "d4e6"
+          ],
+          "hint": "La dama vale 9 puntos; el peón, 1.",
+          "success": "¡Claro! Ganas 9 puntos de golpe."
+        }
+      },
+      {
+        "title": "Torre mejor que alfil",
+        "text": [
+          "Cuando puedes elegir entre dos capturas sin riesgo, quédate con la pieza que más vale.",
+          "Aquí el caballo puede tomar el alfil (3 puntos) o la torre (5 puntos)."
+        ],
+        "fen": "k7/8/8/8/2b3r1/4N3/8/7K w - - 0 1",
+        "task": {
+          "prompt": "Captura la pieza que más vale.",
+          "moves": [
+            "e3g4"
+          ],
+          "hint": "La torre vale más que el alfil.",
+          "success": "¡Bien! Has ganado 5 puntos en lugar de 3."
+        }
+      }
+    ]
+  },
+  {
+    "id": "colgadas",
+    "group": "Fundamentos",
+    "title": "Piezas indefensas",
+    "summary": "Captura lo que el rival deja sin defensa y protege lo tuyo.",
+    "keyPoints": [
+      "Una pieza atacada y sin defensa está «colgada»: captúrala.",
+      "Antes de capturar, mira si la pieza está defendida.",
+      "Antes de mover, revisa qué piezas tuyas quedan sin defensa."
+    ],
+    "steps": [
+      {
+        "title": "Una pieza colgada",
+        "text": [
+          "Una pieza está «colgada» cuando la atacas y nadie la defiende: puedes capturarla gratis.",
+          "Busca siempre las piezas indefensas del rival antes de mover."
+        ],
+        "fen": "4k3/8/8/4n3/8/8/8/4R1K1 w - - 0 1",
+        "task": {
+          "prompt": "Captura la pieza que nadie defiende.",
+          "moves": [
+            "e1e5"
+          ],
+          "hint": "La torre de e1 ve el caballo por la columna e.",
+          "success": "¡Gratis! Has ganado un caballo sin perder nada."
+        }
+      },
+      {
+        "title": "Defendida o no",
+        "text": [
+          "Si la pieza que capturas está defendida, el rival te devuelve la captura. Cambiar una torre (5) por un caballo (3) es mal negocio.",
+          "El caballo de e5 está defendido por el peón de d6. El alfil de a4, no."
+        ],
+        "fen": "4k3/8/3p4/4n3/b7/8/8/R3R1K1 w - - 0 1",
+        "highlights": [
+          "d6",
+          "e5"
+        ],
+        "task": {
+          "prompt": "Captura la pieza que NO está defendida.",
+          "moves": [
+            "a1a4"
+          ],
+          "hint": "Comprueba quién defiende cada pieza negra.",
+          "success": "¡Muy bien! El alfil estaba indefenso."
+        }
+      },
+      {
+        "title": "Antes de cada jugada",
+        "text": [
+          "Hazte siempre tres preguntas: ¿qué ataca la última jugada del rival?, ¿tengo piezas sin defensa?, ¿tiene él piezas sin defensa?",
+          "Este pequeño hábito evita la mayoría de las derrotas entre principiantes."
+        ],
+        "fen": "4k3/8/3p4/4n3/b7/8/8/R3R1K1 w - - 0 1",
+        "task": {
+          "kind": "squares",
+          "prompt": "Haz el hábito: toca la pieza negra que está atacada y no tiene defensa.",
+          "squares": [
+            "a4"
+          ],
+          "hint": "Mira qué atacan tus torres y si esa pieza la protege algo.",
+          "success": "¡Exacto! El alfil de a4 está atacado por la torre y nadie lo defiende. El caballo de e5 sí está defendido por el peón."
+        }
+      }
+    ]
+  },
+  {
+    "id": "notacion",
+    "group": "Fundamentos",
+    "title": "Cómo se anotan las jugadas",
+    "summary": "Leer y escribir partidas: la notación algebraica.",
+    "keyPoints": [
+      "Cada jugada: letra de la pieza (sin letra si es peón) + casilla de llegada.",
+      "«x» es captura, «+» es jaque y «#» es jaque mate.",
+      "Saber anotar te permite repasar tus partidas y estudiar las de otros."
+    ],
+    "steps": [
+      {
+        "title": "Pieza + casilla",
+        "text": [
+          "Cada jugada se escribe con la letra de la pieza y la casilla de llegada. En español: R rey, D dama, T torre, A alfil y C caballo. Los peones no llevan letra.",
+          "En Teachess verás las piezas dibujadas: {{Nf3}} significa «caballo a f3» y {{e4}} «peón a e4»."
+        ],
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "highlights": [
+          "f3",
+          "e4"
+        ],
+        "task": {
+          "kind": "choice",
+          "prompt": "¿Cómo se anota «alfil a c4»?",
+          "options": [
+            "Ac4",
+            "c4",
+            "Cc4"
+          ],
+          "answer": 0,
+          "hint": "El alfil se escribe con la A; sin letra sería un peón.",
+          "success": "¡Correcto! A de alfil y la casilla de llegada."
+        }
+      },
+      {
+        "title": "Juega una jugada anotada",
+        "text": [
+          "Sal con el caballo del rey, como hacen muchos grandes maestros."
+        ],
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "task": {
+          "prompt": "Juega {{Nf3}}.",
+          "moves": [
+            "g1f3"
+          ],
+          "hint": "El caballo de g1 salta a f3.",
+          "success": "¡Exacto! Eso es {{Nf3}}."
+        }
+      },
+      {
+        "title": "Capturas, jaque y mate",
+        "text": [
+          "Una captura lleva una «x»: {{exd5}} es «el peón de e captura en d5». Un jaque se marca con «+» y el jaque mate con «#»."
+        ],
+        "fen": "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2",
+        "task": {
+          "prompt": "Juega {{exd5}}.",
+          "moves": [
+            "e4d5"
+          ],
+          "hint": "El peón de e4 captura en diagonal.",
+          "success": "¡Correcto! Ya sabes leer una captura."
+        }
+      }
+    ]
+  },
+  {
     "id": "horquilla",
     "group": "Táctica",
     "title": "La horquilla",
     "summary": "Atacar dos piezas a la vez.",
+    "keyPoints": [
+      "Una horquilla ataca dos piezas a la vez.",
+      "El caballo es la pieza que más horquillas hace.",
+      "Los jaques que atacan otra pieza son horquillas muy fuertes."
+    ],
     "steps": [
       {
         "title": "Qué es una horquilla",
@@ -258,7 +577,11 @@
         "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1",
         "task": {
           "prompt": "Encuentra la horquilla de caballo y gana la torre.",
-          "moves": ["d5c7", "e8d7", "c7a8"],
+          "moves": [
+            "d5c7",
+            "e8d7",
+            "c7a8"
+          ],
           "hint": "Busca una casilla desde la que el caballo ataque al rey y a la torre.",
           "success": "¡Horquilla! El jaque obliga a mover el rey y la torre cae."
         }
@@ -271,9 +594,30 @@
         "fen": "r5k1/8/8/8/8/8/8/3Q2K1 w - - 0 1",
         "task": {
           "prompt": "Da un jaque que ataque también a la torre de a8.",
-          "moves": ["d1d5", "g8h8", "d5a8"],
+          "moves": [
+            "d1d5",
+            "g8h8",
+            "d5a8"
+          ],
           "hint": "Desde d5 la dama ve g8 y a8 por las diagonales.",
           "success": "¡Muy bien! Jaque y, después, la torre."
+        }
+      },
+      {
+        "title": "Horquilla de peón",
+        "text": [
+          "Hasta el peón, la pieza más humilde, puede hacer horquillas. Y es la mejor: cambiar un peón por una pieza siempre sale a cuenta."
+        ],
+        "fen": "4k3/8/8/2n1n3/8/3P4/8/4K3 w - - 0 1",
+        "task": {
+          "prompt": "Avanza el peón para atacar a los dos caballos.",
+          "moves": [
+            "d3d4",
+            "e5c4",
+            "d4c5"
+          ],
+          "hint": "El peón captura en diagonal: busca la casilla que ataque c5 y e5.",
+          "success": "¡Horquilla de peón! Un caballo cae sí o sí."
         }
       }
     ]
@@ -283,6 +627,11 @@
     "group": "Táctica",
     "title": "La clavada",
     "summary": "Inmovilizar una pieza delante de otra más valiosa.",
+    "keyPoints": [
+      "Una pieza clavada no puede moverse sin dejar expuesta otra más valiosa.",
+      "Si detrás está el rey, la clavada es absoluta.",
+      "Ataca a las piezas clavadas: no pueden escapar."
+    ],
     "steps": [
       {
         "title": "Qué es una clavada",
@@ -293,7 +642,9 @@
         "fen": "4k3/3n4/8/8/8/8/8/4KB2 w - - 0 1",
         "task": {
           "prompt": "Clava el caballo contra el rey con tu alfil.",
-          "moves": ["f1b5"],
+          "moves": [
+            "f1b5"
+          ],
           "hint": "Pon el alfil en la diagonal que une el caballo con el rey.",
           "success": "¡Clavado! El caballo de d7 ya no se puede mover."
         }
@@ -306,9 +657,104 @@
         "fen": "4k3/8/2n5/1B6/3P4/8/8/4K3 w - - 0 1",
         "task": {
           "prompt": "El caballo de c6 está clavado. Atácalo con el peón.",
-          "moves": ["d4d5"],
+          "moves": [
+            "d4d5"
+          ],
           "hint": "Avanza el peón una casilla.",
           "success": "¡Eso es! El caballo no puede escapar y lo vas a ganar."
+        }
+      },
+      {
+        "title": "Clavada con la torre",
+        "text": [
+          "Las torres clavan por columnas y filas. Si la pieza clavada está delante del rey, no puede moverse en absoluto: es una clavada absoluta."
+        ],
+        "fen": "4k3/4n3/8/8/8/8/8/R5K1 w - - 0 1",
+        "task": {
+          "prompt": "Clava el caballo contra el rey con tu torre.",
+          "moves": [
+            "a1e1"
+          ],
+          "hint": "Pon la torre en la misma columna que el caballo y el rey.",
+          "success": "¡Clavado! El caballo no puede moverse sin dejar a su rey en jaque."
+        }
+      }
+    ]
+  },
+  {
+    "id": "ensartada",
+    "group": "Táctica",
+    "title": "La ensartada",
+    "summary": "Atacar una pieza valiosa para ganar la que está detrás.",
+    "keyPoints": [
+      "Ensartada: atacas la pieza valiosa y ganas la que está detrás.",
+      "Busca reyes y damas en la misma fila, columna o diagonal.",
+      "Solo torres, alfiles y dama pueden ensartar."
+    ],
+    "steps": [
+      {
+        "title": "Ensartada con torre",
+        "text": [
+          "La ensartada es una clavada al revés: atacas a la pieza más valiosa, que tiene que apartarse, y capturas la que estaba detrás.",
+          "El rey y la dama negros están en la misma fila."
+        ],
+        "fen": "8/8/2k4q/8/8/8/8/R5K1 w - - 0 1",
+        "arrows": [
+          [
+            "a6",
+            "h6"
+          ]
+        ],
+        "task": {
+          "prompt": "Da jaque con la torre y gana la dama.",
+          "moves": [
+            "a1a6",
+            "c6d7",
+            "a6h6"
+          ],
+          "hint": "Pon la torre en la fila 6.",
+          "success": "¡Ensartada! El rey se apartó y la dama cayó."
+        }
+      },
+      {
+        "title": "Ensartada con alfil",
+        "text": [
+          "Los alfiles ensartan por las diagonales. El rey negro y la dama comparten la gran diagonal a8–h1."
+        ],
+        "fen": "8/8/B7/3k4/8/K7/8/7q w - - 0 1",
+        "task": {
+          "prompt": "Da jaque con el alfil y gana la dama.",
+          "moves": [
+            "a6b7",
+            "d5d4",
+            "b7h1"
+          ],
+          "hint": "El alfil tiene que entrar en la diagonal del rey y la dama.",
+          "success": "¡Perfecto! Jaque y la dama cae."
+        }
+      },
+      {
+        "title": "Clavada o ensartada",
+        "text": [
+          "En la clavada la pieza de delante es la menos valiosa y no puede moverse. En la ensartada la de delante es la más valiosa y se aparta, dejando la otra a tu merced.",
+          "Torres, alfiles y dama son las piezas que pueden clavar y ensartar."
+        ],
+        "fen": "8/8/2k4q/8/8/8/8/R5K1 w - - 0 1",
+        "highlights": [
+          "c6",
+          "h6"
+        ],
+        "task": {
+          "kind": "choice",
+          "prompt": "Si la torre da jaque en a6, ¿qué táctica es?",
+          "options": [
+            "Una clavada",
+            "Una ensartada",
+            "Una horquilla"
+          ],
+          "answer": 1,
+          "hint": "¿Cuál está delante, la pieza más valiosa o la menos valiosa?",
+          "success": "¡Sí! El rey (delante) tiene que apartarse y la dama de h6 queda indefensa: ensartada."
         }
       }
     ]
@@ -316,8 +762,13 @@
   {
     "id": "descubierto",
     "group": "Táctica",
-    "title": "Ataque descubierto",
+    "title": "Ataque descubierto y jaque doble",
     "summary": "Mover una pieza para que ataque la que estaba detrás.",
+    "keyPoints": [
+      "Al apartar una pieza, la de detrás ataca.",
+      "La pieza que se mueve puede atacar otra cosa a la vez.",
+      "Contra un jaque doble solo vale mover el rey."
+    ],
     "steps": [
       {
         "title": "Jaque descubierto",
@@ -326,12 +777,53 @@
           "Lo mejor: la pieza que se mueve puede atacar otra cosa, y el rival tiene que atender primero al jaque."
         ],
         "fen": "2q1k3/8/8/8/4N3/8/8/4R1K1 w - - 0 1",
-        "arrows": [["e1", "e8"]],
+        "arrows": [
+          [
+            "e1",
+            "e8"
+          ]
+        ],
         "task": {
           "prompt": "Mueve el caballo para dar jaque con la torre y atacar a la dama.",
-          "moves": ["e4d6", "e8f8", "d6c8"],
+          "moves": [
+            "e4d6",
+            "e8f8",
+            "d6c8"
+          ],
           "hint": "Desde d6 el caballo ataca c8 (y también e8: ¡jaque doble!).",
           "success": "¡Jaque doble! El rey tiene que moverse y la dama cae."
+        }
+      },
+      {
+        "title": "Descubierto con el alfil",
+        "text": [
+          "La pieza que se aparta puede atacar algo por su cuenta. El rival tiene que atender el jaque y pierde lo que ataca la pieza que se movió."
+        ],
+        "fen": "4k2q/8/8/8/8/4B3/8/4R1K1 w - - 0 1",
+        "task": {
+          "prompt": "Mueve el alfil para dar jaque con la torre y atacar a la dama.",
+          "moves": [
+            "e3d4",
+            "e8d7",
+            "d4h8"
+          ],
+          "hint": "El alfil tiene que ir a una casilla de la gran diagonal que lleva a h8.",
+          "success": "¡Descubierto! El rey tenía que salir del jaque y la dama cae."
+        }
+      },
+      {
+        "title": "Jaque doble",
+        "text": [
+          "Si la pieza que se aparta también da jaque, es un jaque doble. Contra un jaque doble no se puede tapar ni capturar: el rey tiene que moverse."
+        ],
+        "fen": "4k3/8/8/8/4N3/8/8/4R1K1 w - - 0 1",
+        "task": {
+          "prompt": "Da jaque doble con el caballo y la torre.",
+          "moves": [
+            "e4f6|e4d6"
+          ],
+          "hint": "Busca una casilla desde la que el caballo ataque e8.",
+          "success": "¡Jaque doble! El rey está obligado a moverse."
         }
       }
     ]
@@ -341,6 +833,11 @@
     "group": "Táctica",
     "title": "Patrones de mate",
     "summary": "Mates típicos que conviene reconocer.",
+    "keyPoints": [
+      "Mate del pasillo: el rey encerrado por sus propios peones.",
+      "Mate del beso: la dama pegada al rey, apoyada por otra pieza.",
+      "Haz «luft» (un hueco para tu rey) para evitar el mate del pasillo."
+    ],
     "steps": [
       {
         "title": "Mate del pasillo",
@@ -385,10 +882,93 @@
     ]
   },
   {
+    "id": "mate-en-uno",
+    "group": "Táctica",
+    "title": "Practica: mate en una",
+    "summary": "Cinco posiciones para entrenar la vista de mate.",
+    "keyPoints": [
+      "Mira siempre los jaques: muchos mates empiezan por un jaque.",
+      "Busca reyes encerrados por sus propias piezas.",
+      "Una pieza que da mate junto al rey tiene que estar defendida."
+    ],
+    "steps": [
+      {
+        "title": "Mate en la última fila",
+        "text": [
+          "El rey negro está encerrado por sus propios peones. Busca el mate."
+        ],
+        "fen": "6k1/5ppp/8/8/8/8/5PPP/4Q1K1 w - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "La dama entra por la columna e.",
+          "success": "¡Mate! El rey no tenía salida."
+        }
+      },
+      {
+        "title": "Rey contra rey y dama",
+        "text": [
+          "Tu rey vigila las casillas de escape; la dama da el golpe."
+        ],
+        "fen": "k7/8/1K6/8/8/8/8/7Q w - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "Controla la fila 8 con la dama.",
+          "success": "¡Mate!"
+        }
+      },
+      {
+        "title": "El mate de la coz",
+        "text": [
+          "Cuando el rey está rodeado por sus propias piezas, un caballo puede darle mate solo."
+        ],
+        "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+        "task": {
+          "prompt": "Da mate con el caballo.",
+          "goal": "mate",
+          "hint": "Busca una casilla desde la que el caballo ataque h8.",
+          "success": "¡Mate de la coz! El rey se ahoga entre sus piezas."
+        }
+      },
+      {
+        "title": "Dama apoyada",
+        "text": [
+          "La dama junto al rey enemigo da mate si otra pieza la protege."
+        ],
+        "fen": "6k1/5p1p/6p1/8/8/2Q5/1B6/7K w - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "La gran diagonal lleva a g7, y el alfil apoya desde b2.",
+          "success": "¡Mate! El rey no puede comerse la dama porque la defiende el alfil."
+        }
+      },
+      {
+        "title": "Ahora con negras",
+        "text": [
+          "También tienes que ver los mates cuando juegas con negras."
+        ],
+        "fen": "r5k1/8/8/8/8/8/5PPP/6K1 b - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "El rey blanco está encerrado por sus peones.",
+          "success": "¡Mate del pasillo con negras!"
+        }
+      }
+    ]
+  },
+  {
     "id": "principios",
     "group": "Aperturas",
     "title": "Principios de la apertura",
     "summary": "Centro, desarrollo y enroque.",
+    "keyPoints": [
+      "Ocupa el centro con peones.",
+      "Saca caballos y alfiles antes de mover dos veces la misma pieza.",
+      "Enroca pronto y no saques la dama demasiado pronto."
+    ],
     "steps": [
       {
         "title": "1. Ocupa el centro",
@@ -397,10 +977,17 @@
           "Por eso las aperturas más populares empiezan con {{e4}} o {{d4}}."
         ],
         "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        "highlights": ["d4", "e4", "d5", "e5"],
+        "highlights": [
+          "d4",
+          "e4",
+          "d5",
+          "e5"
+        ],
         "task": {
           "prompt": "Ocupa el centro con un peón.",
-          "moves": ["e2e4|d2d4"],
+          "moves": [
+            "e2e4|d2d4"
+          ],
           "hint": "Avanza dos casillas el peón del rey o el de la dama.",
           "success": "¡Bien! Ese peón controla casillas centrales y abre paso a tus piezas."
         }
@@ -413,7 +1000,9 @@
         "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
         "task": {
           "prompt": "Desarrolla un caballo hacia el centro.",
-          "moves": ["g1f3|b1c3"],
+          "moves": [
+            "g1f3|b1c3"
+          ],
           "hint": "Los caballos van a f3 o c3, mirando al centro.",
           "success": "¡Eso es! Además, desde f3 el caballo ataca el peón de e5."
         }
@@ -426,7 +1015,9 @@
         "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5",
         "task": {
           "prompt": "Pon tu rey a salvo.",
-          "moves": ["e1g1"],
+          "moves": [
+            "e1g1"
+          ],
           "hint": "Enroca corto.",
           "success": "¡Perfecto! Centro, piezas desarrolladas y rey a salvo."
         }
@@ -438,7 +1029,197 @@
           "Excepción: si hay una amenaza concreta que aprovechar."
         ],
         "fen": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2",
-        "arrows": [["g8", "f6"]]
+        "task": {
+          "prompt": "Juega como las negras: desarrolla una pieza que defienda el peón de e5.",
+          "moves": [
+            "b8c6"
+          ],
+          "hint": "El caballo de b8 puede proteger e5. Ojo: si juegas el otro caballo a f6, la dama se come e5 con jaque.",
+          "success": "¡Muy bien! {{Nc6}} desarrolla y defiende. Luego {{g6}} y {{Nf6}} echarán a la dama ganando tiempo."
+        }
+      }
+    ]
+  },
+  {
+    "id": "italiana",
+    "group": "Aperturas",
+    "title": "La apertura italiana",
+    "summary": "Una apertura clásica para empezar con blancas.",
+    "keyPoints": [
+      "Italiana: {{e4}} {{e5}} {{Nf3}} {{Nc6}} {{Bc4}}.",
+      "El alfil de c4 presiona f7, el punto débil de las negras.",
+      "Plan típico: enrocar y preparar {{d4}} con {{c3}}."
+    ],
+    "steps": [
+      {
+        "title": "Las primeras jugadas",
+        "text": [
+          "La italiana empieza con {{e4}} {{e5}} {{Nf3}} {{Nc6}} {{Bc4}}. Las blancas ocupan el centro, desarrollan dos piezas y preparan el enroque."
+        ],
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "task": {
+          "prompt": "Juega {{e4}}, después {{Nf3}} y luego {{Bc4}}.",
+          "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1c4"
+          ],
+          "hint": "Primero el peón del rey, luego el caballo del rey y luego el alfil del rey.",
+          "success": "¡Esa es la italiana!"
+        }
+      },
+      {
+        "title": "Las ideas",
+        "text": [
+          "El alfil de c4 apunta a f7, la casilla más débil de las negras. El caballo de f3 ataca el peón de e5.",
+          "Las negras suelen responder con {{Bc5}}, colocando su alfil igual de activo."
+        ],
+        "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+        "arrows": [
+          [
+            "c4",
+            "f7"
+          ],
+          [
+            "f3",
+            "e5"
+          ]
+        ],
+        "task": {
+          "prompt": "Juega como las negras: coloca tu alfil igual de activo que el blanco.",
+          "moves": [
+            "f8c5"
+          ],
+          "hint": "El alfil de f8 puede ir a c5 y apuntar a f2.",
+          "success": "¡Eso es! {{Bc5}}: ahora tu alfil apunta a f2, el punto débil de las blancas."
+        }
+      },
+      {
+        "title": "Rey a salvo",
+        "text": [
+          "Con el caballo y el alfil fuera, ya puedes enrocar."
+        ],
+        "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+        "task": {
+          "prompt": "Enroca corto.",
+          "moves": [
+            "e1g1"
+          ],
+          "hint": "Mueve el rey dos casillas hacia la torre de h1.",
+          "success": "¡Enrocado! Tu rey está protegido y la torre entra en juego."
+        }
+      },
+      {
+        "title": "Preparar el centro",
+        "text": [
+          "Un plan típico es jugar {{c3}} para empujar luego {{d4}} y ganar espacio en el centro. {{d3}} es una opción más tranquila."
+        ],
+        "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 6 5",
+        "task": {
+          "prompt": "Prepara el avance central con un peón.",
+          "moves": [
+            "c2c3|d2d3"
+          ],
+          "hint": "Un peón de la columna c o d apoya el centro.",
+          "success": "¡Bien! Así se construye un centro fuerte."
+        }
+      }
+    ]
+  },
+  {
+    "id": "espanola",
+    "group": "Aperturas",
+    "title": "La apertura española",
+    "summary": "La apertura favorita de muchos campeones del mundo.",
+    "keyPoints": [
+      "Española: {{e4}} {{e5}} {{Nf3}} {{Nc6}} {{Bb5}}.",
+      "El alfil presiona al defensor del peón de e5.",
+      "Si las negras juegan {{a6}}, retira el alfil a a4."
+    ],
+    "steps": [
+      {
+        "title": "Las primeras jugadas",
+        "text": [
+          "La española empieza con {{e4}} {{e5}} {{Nf3}} {{Nc6}} {{Bb5}}. El alfil ataca al caballo que defiende el peón de e5."
+        ],
+        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "task": {
+          "prompt": "Juega {{e4}}, después {{Nf3}} y luego {{Bb5}}.",
+          "moves": [
+            "e2e4",
+            "e7e5",
+            "g1f3",
+            "b8c6",
+            "f1b5"
+          ],
+          "hint": "Igual que la italiana, pero el alfil va a b5.",
+          "success": "¡Esa es la española!"
+        }
+      },
+      {
+        "title": "La idea",
+        "text": [
+          "Si el caballo de c6 desaparece, el peón de e5 se queda sin defensa. Es una presión lenta pero constante."
+        ],
+        "fen": "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+        "arrows": [
+          [
+            "b5",
+            "c6"
+          ],
+          [
+            "c6",
+            "e5"
+          ],
+          [
+            "f3",
+            "e5"
+          ]
+        ],
+        "task": {
+          "kind": "choice",
+          "prompt": "¿Por qué molesta el alfil de b5 al caballo de c6?",
+          "options": [
+            "Porque el caballo defiende el peón de e5",
+            "Porque el alfil amenaza dar mate",
+            "Porque el alfil ataca a la dama"
+          ],
+          "answer": 0,
+          "hint": "Sigue las flechas: ¿qué protege el caballo?",
+          "success": "¡Correcto! Si el caballo desaparece, e5 queda sin defensa."
+        }
+      },
+      {
+        "title": "Si te atacan el alfil",
+        "text": [
+          "Las negras suelen jugar {{a6}}. Lo normal es retirar el alfil a a4 y mantener la presión; cambiarlo en c6 también es válido."
+        ],
+        "fen": "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+        "task": {
+          "prompt": "Responde al ataque del peón de a6.",
+          "moves": [
+            "b5a4|b5c6"
+          ],
+          "hint": "Retira el alfil manteniendo la diagonal hacia el rey negro.",
+          "success": "¡Correcto! El alfil sigue en juego."
+        }
+      },
+      {
+        "title": "Rey a salvo",
+        "text": [
+          "Igual que en la italiana: piezas fuera y enroque."
+        ],
+        "fen": "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5",
+        "task": {
+          "prompt": "Enroca corto.",
+          "moves": [
+            "e1g1"
+          ],
+          "hint": "El rey va dos casillas hacia h1.",
+          "success": "¡Enrocado!"
+        }
       }
     ]
   },
@@ -447,6 +1228,11 @@
     "group": "Aperturas",
     "title": "El mate del pastor",
     "summary": "La trampa más famosa y cómo defenderse.",
+    "keyPoints": [
+      "El mate del pastor ataca f7 con dama y alfil.",
+      "Se defiende fácil: {{g6}}, {{Qe7}} o {{Qf6}}.",
+      "No confíes en trampas: contra un buen rival pierdes tiempo."
+    ],
     "steps": [
       {
         "title": "La amenaza",
@@ -455,8 +1241,15 @@
           "Amenazan {{Qxf7#}}, jaque mate."
         ],
         "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
-        "arrows": [["h5", "f7"], ["c4", "f7"]],
-        "highlights": ["f7"]
+        "task": {
+          "kind": "squares",
+          "prompt": "Toca la casilla que atacan a la vez la dama y el alfil blancos.",
+          "squares": [
+            "f7"
+          ],
+          "hint": "Sigue la diagonal del alfil de c4 y mira qué alcanza la dama desde h5.",
+          "success": "¡Exacto! f7: solo la defiende el rey, y ahí amenazan {{Qxf7#}}."
+        }
       },
       {
         "title": "Defiéndete",
@@ -467,9 +1260,266 @@
         "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
         "task": {
           "prompt": "Evita el mate.",
-          "moves": ["g7g6|d8e7|d8f6"],
+          "moves": [
+            "g7g6|d8e7|d8f6"
+          ],
           "hint": "Defiende f7 con la dama o tapa la diagonal h5–f7 con un peón.",
           "success": "¡Bien defendido! Ahora la dama blanca está fuera de juego."
+        }
+      },
+      {
+        "title": "Si el rival no se defiende",
+        "text": [
+          "Si las negras no tapan f7, el mate es inmediato. Por eso, cuando juegues con blancas, tampoco cuentes con esta trampa: un rival atento la para con una jugada."
+        ],
+        "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+        "arrows": [
+          [
+            "h5",
+            "f7"
+          ],
+          [
+            "c4",
+            "f7"
+          ]
+        ],
+        "task": {
+          "prompt": "Las negras han jugado {{Nf6}}, que no defiende f7. Da mate.",
+          "goal": "mate",
+          "hint": "La dama captura en f7 con el apoyo del alfil.",
+          "success": "Mate del pastor. ¡Recuerda defender f7 cuando juegues con negras!"
+        }
+      }
+    ]
+  },
+  {
+    "id": "mate-dama",
+    "group": "Finales",
+    "title": "Mate con dama y rey",
+    "summary": "El mate básico que todo jugador debe saber dar.",
+    "keyPoints": [
+      "Empuja al rey enemigo hacia el borde con la dama.",
+      "Acerca tu rey: la dama sola no puede dar mate.",
+      "Vigila el ahogado cuando al rival le queden pocas casillas."
+    ],
+    "steps": [
+      {
+        "title": "El plan",
+        "text": [
+          "Con dama y rey contra rey, la dama encierra al rey enemigo cada vez en menos espacio y tu rey se acerca para ayudar. El mate solo es posible en el borde del tablero."
+        ],
+        "fen": "8/8/3k4/8/8/8/8/4K2Q w - - 0 1",
+        "task": {
+          "kind": "choice",
+          "prompt": "Con dama y rey contra rey, ¿dónde se puede dar el jaque mate?",
+          "options": [
+            "En cualquier casilla del tablero",
+            "Solo en el borde del tablero",
+            "Solo en el centro"
+          ],
+          "answer": 1,
+          "hint": "Piensa en cuántas casillas tiene el rey en el centro.",
+          "success": "¡Bien! Hay que empujar al rey hasta el borde."
+        }
+      },
+      {
+        "title": "El golpe final",
+        "text": [
+          "El rey negro ya está en la esquina y tu rey vigila g7 y h7."
+        ],
+        "fen": "7k/8/6K1/8/8/8/8/Q7 w - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "La dama controla la fila 8 o entra en g7 con el apoyo del rey.",
+          "success": "¡Mate!"
+        }
+      },
+      {
+        "title": "¡Cuidado con el ahogado!",
+        "text": [
+          "Aquí juegan las negras y no tienen ninguna jugada legal, pero no están en jaque: es ahogado y la partida es tablas.",
+          "Cuando el rey enemigo tenga pocas casillas, comprueba siempre que le queda alguna jugada."
+        ],
+        "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+        "highlights": [
+          "g8",
+          "g7",
+          "h7"
+        ],
+        "task": {
+          "kind": "choice",
+          "prompt": "Juegan las negras. ¿Qué ha pasado?",
+          "options": [
+            "Jaque mate: ganan las blancas",
+            "Ahogado: la partida es tablas",
+            "Las negras pueden jugar a h7"
+          ],
+          "answer": 1,
+          "hint": "La dama no da jaque al rey de h8... y ¿adónde puede ir?",
+          "success": "Correcto: sin jaque y sin jugadas es ahogado. ¡Media partida perdida por las prisas!"
+        }
+      },
+      {
+        "title": "Practica",
+        "text": [
+          "Otra posición final. El rey blanco ya está en su sitio."
+        ],
+        "fen": "k7/2Q5/1K6/8/8/8/8/8 w - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "La dama puede dar mate en b7, apoyada por el rey, o en la fila 8.",
+          "success": "¡Mate! Ya sabes ganar con dama y rey."
+        }
+      }
+    ]
+  },
+  {
+    "id": "mate-torre",
+    "group": "Finales",
+    "title": "Mate con torre y rey",
+    "summary": "Un mate más lento, pero igual de importante.",
+    "keyPoints": [
+      "La torre hace de muro y el rey empuja.",
+      "El mate llega con los reyes enfrentados y la torre en el borde.",
+      "Mantén la torre lejos del rey enemigo."
+    ],
+    "steps": [
+      {
+        "title": "El plan",
+        "text": [
+          "La torre corta al rey enemigo por una fila o columna, como un muro. Tu rey se pone enfrente del suyo y la torre da el jaque final en el borde."
+        ],
+        "fen": "8/8/8/4k3/8/8/8/R3K3 w - - 0 1",
+        "arrows": [
+          [
+            "a1",
+            "a4"
+          ]
+        ],
+        "task": {
+          "prompt": "Corta al rey negro con la torre, como un muro.",
+          "moves": [
+            "a1a4|a1d1"
+          ],
+          "hint": "Pon la torre en la fila de al lado del rey para que no pueda bajar.",
+          "success": "¡Muy bien! El rey negro ya no puede cruzar esa línea."
+        }
+      },
+      {
+        "title": "Reyes enfrentados",
+        "text": [
+          "Los reyes están frente a frente. La torre da el mate por la última fila."
+        ],
+        "fen": "4k3/8/4K3/8/8/8/8/7R w - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "Lleva la torre a la fila 8.",
+          "success": "¡Mate! El rey blanco tapa la huida."
+        }
+      },
+      {
+        "title": "En la esquina",
+        "text": [
+          "Con el rey en la esquina también funciona."
+        ],
+        "fen": "7k/8/7K/8/8/8/8/R7 w - - 0 1",
+        "task": {
+          "prompt": "Da mate en una jugada.",
+          "goal": "mate",
+          "hint": "La fila 8 es la clave.",
+          "success": "¡Mate!"
+        }
+      },
+      {
+        "title": "No la dejes colgada",
+        "text": [
+          "La torre es una pieza de largo alcance: manténla lejos del rey enemigo para que no pueda capturarla."
+        ],
+        "fen": "4k3/8/4K3/8/8/8/8/7R w - - 0 1",
+        "highlights": [
+          "h1"
+        ],
+        "task": {
+          "prompt": "Con la torre lejos del rey negro, da jaque mate.",
+          "goal": "mate",
+          "hint": "La última fila está libre y tu rey cubre las casillas de delante.",
+          "success": "¡Jaque mate! La torre ataca desde lejos y el rey enemigo no puede tocarla."
+        }
+      }
+    ]
+  },
+  {
+    "id": "cuadrado",
+    "group": "Finales",
+    "title": "La regla del cuadrado",
+    "summary": "Saber de un vistazo si un rey alcanza a un peón.",
+    "keyPoints": [
+      "El cuadrado va del peón a su casilla de coronación.",
+      "Si el rey entra en el cuadrado, alcanza al peón.",
+      "Si juega el bando del peón, el cuadrado se cuenta desde la casilla siguiente."
+    ],
+    "steps": [
+      {
+        "title": "El cuadrado del peón",
+        "text": [
+          "Dibuja un cuadrado desde el peón hasta su casilla de coronación. Si el rey contrario puede entrar en el cuadrado, alcanza al peón; si no, el peón corona.",
+          "El peón de a5 necesita 4 jugadas para coronar. Su cuadrado va de a5 a e1."
+        ],
+        "fen": "8/8/8/p7/8/8/8/4K2k w - - 0 1",
+        "task": {
+          "kind": "squares",
+          "prompt": "Dibuja el cuadrado: toca sus cuatro esquinas.",
+          "squares": [
+            "a5",
+            "a1",
+            "e1",
+            "e5"
+          ],
+          "hint": "Empieza en el peón (a5), baja hasta su casilla de coronación (a1) y completa el cuadrado hacia la derecha.",
+          "success": "¡Bien! El rey blanco de e1 está dentro del cuadrado: alcanzará al peón."
+        }
+      },
+      {
+        "title": "Entra en el cuadrado",
+        "text": [
+          "Tu rey está justo en la esquina del cuadrado. Con cada avance del peón el cuadrado se encoge: tienes que seguir dentro."
+        ],
+        "fen": "8/8/8/p7/8/8/8/4K2k w - - 0 1",
+        "task": {
+          "prompt": "Mueve el rey para seguir dentro del cuadrado.",
+          "moves": [
+            "e1d2|e1d1"
+          ],
+          "hint": "Acércate a la columna a.",
+          "success": "¡Bien! Llegarás a tiempo de capturar el peón."
+        }
+      },
+      {
+        "title": "Ahora corres tú",
+        "text": [
+          "Ahora el peón es tuyo. El rey negro está demasiado lejos: fuera del cuadrado. ¡Corona!"
+        ],
+        "fen": "7k/8/8/P7/8/8/8/K7 w - - 0 1",
+        "highlights": [
+          "a5",
+          "a8",
+          "d8",
+          "d5"
+        ],
+        "task": {
+          "prompt": "Avanza el peón hasta coronar.",
+          "moves": [
+            "a5a6",
+            "h8g7",
+            "a6a7",
+            "g7f7",
+            "a7a8q"
+          ],
+          "hint": "Empuja el peón en cada jugada y corona en dama.",
+          "success": "¡Dama nueva! El rey negro no llegó a tiempo."
         }
       }
     ]
@@ -479,13 +1529,26 @@
     "group": "Finales",
     "title": "Rey y peón: la oposición",
     "summary": "La clave de los finales de peones.",
+    "keyPoints": [
+      "En los finales, el rey es una pieza de ataque.",
+      "Tener la oposición: reyes enfrentados con una casilla en medio y le toca mover al rival.",
+      "Quien tiene la oposición obliga al otro rey a ceder el paso."
+    ],
     "steps": [
       {
         "title": "El rey es una pieza de ataque",
         "text": [
           "En los finales, con pocas piezas, el rey deja de esconderse y se convierte en una pieza fuerte. Llévalo al centro y delante de tus peones."
         ],
-        "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1"
+        "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
+        "task": {
+          "prompt": "Activa tu rey: avánzalo hacia el centro, por delante del peón.",
+          "moves": [
+            "e3d4|e3e4|e3f4"
+          ],
+          "hint": "El rey va delante del peón, no detrás.",
+          "success": "¡Eso es! Un rey activo es la mejor ayuda para el peón."
+        }
       },
       {
         "title": "Toma la oposición",
@@ -496,9 +1559,26 @@
         "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
         "task": {
           "prompt": "Toma la oposición.",
-          "moves": ["e3e4"],
+          "moves": [
+            "e3e4"
+          ],
           "hint": "Avanza el rey por la columna e.",
           "success": "¡Oposición! Ahora el rey negro tiene que apartarse y el tuyo avanza."
+        }
+      },
+      {
+        "title": "Defiende con la oposición",
+        "text": [
+          "Ahora juegas con negras y tienes que defenderte. El mismo truco sirve: si tomas tú la oposición, el rey blanco no puede avanzar."
+        ],
+        "fen": "8/8/4k3/8/8/4K3/4P3/8 b - - 0 1",
+        "task": {
+          "prompt": "Toma la oposición con el rey negro.",
+          "moves": [
+            "e6e5"
+          ],
+          "hint": "Pon tu rey enfrente del blanco, con una casilla en medio.",
+          "success": "¡Bien! El rey blanco no puede pasar y las tablas están cerca."
         }
       }
     ]

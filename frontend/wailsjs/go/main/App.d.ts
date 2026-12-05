@@ -14,7 +14,11 @@ export function BotMove():Promise<gameplay.State>;
 
 export function CancelAnalysis():Promise<void>;
 
+export function CheckPosition(arg1:string):Promise<main.PositionCheck>;
+
 export function CoachLastMove():Promise<analisis.Move>;
+
+export function DeleteBoard(arg1:number):Promise<void>;
 
 export function DeleteGame(arg1:number):Promise<void>;
 
@@ -22,13 +26,19 @@ export function EngineStatus():Promise<string>;
 
 export function ExplainPuzzleMistake():Promise<Array<string>>;
 
+export function ExportGamePGN(arg1:number):Promise<string>;
+
 export function GetGame(arg1:number):Promise<main.GameView>;
+
+export function GetGamePGN(arg1:number):Promise<string>;
 
 export function GetInsight():Promise<main.Insight>;
 
 export function GetLessons():Promise<Array<lessons.Lesson>>;
 
 export function GetLevels():Promise<Array<bot.Level>>;
+
+export function GetProfileStats():Promise<main.ProfileStats>;
 
 export function GetPuzzleStats():Promise<storage.PuzzleStats>;
 
@@ -38,15 +48,23 @@ export function GetState():Promise<gameplay.State>;
 
 export function Hint():Promise<main.Insight>;
 
+export function ImportPGN(arg1:string):Promise<main.ImportResult>;
+
+export function ImportPGNFile():Promise<main.ImportResult>;
+
 export function LessonBoard(arg1:string):Promise<lessons.Board>;
 
 export function LessonPlay(arg1:string,arg2:string):Promise<lessons.Board>;
+
+export function ListBoards():Promise<Array<storage.Board>>;
 
 export function ListGames():Promise<Array<storage.GameSummary>>;
 
 export function ListPuzzles(arg1:main.PuzzleFilter):Promise<main.PuzzlePage>;
 
 export function NewGame(arg1:string,arg2:number):Promise<gameplay.State>;
+
+export function NewGameWith(arg1:gameplay.Options):Promise<gameplay.State>;
 
 export function NextPuzzle(arg1:string):Promise<main.PuzzleView>;
 
@@ -61,6 +79,8 @@ export function PuzzleReply():Promise<main.PuzzleView>;
 export function PuzzleSolution():Promise<main.PuzzleView>;
 
 export function Resign():Promise<gameplay.State>;
+
+export function SaveBoard(arg1:number,arg2:string,arg3:string):Promise<storage.Board>;
 
 export function StartPuzzle(arg1:string):Promise<main.PuzzleView>;
 

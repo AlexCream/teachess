@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import GameBoard from "../assets/components/GameBoard";
 import CoachText from "../assets/components/CoachText";
 import PuzzleGallery from "./PuzzleGallery";
+import Icon from "../assets/components/Icon";
 import {
   ExplainPuzzleMistake, GetPuzzleStats, GetPuzzleThemes, NextPuzzle,
   PuzzleHint, PuzzleMove, PuzzleReply, PuzzleSolution, StartPuzzle,
@@ -199,10 +200,10 @@ function Puzzles({ active }) {
     <div className="puzzles">
       <div className="subnav segmented-tabs" role="tablist" aria-label="Modo de puzzles">
         <button role="tab" aria-selected={mode === "train"} className={mode === "train" ? "selected" : ""} onClick={() => setMode("train")}>
-          🎯 Entrenar
+          <Icon name="target" size={18} /> Entrenar
         </button>
         <button role="tab" aria-selected={mode === "gallery"} className={mode === "gallery" ? "selected" : ""} onClick={() => setMode("gallery")}>
-          ▦ Galería
+          <Icon name="grid" size={18} /> Galería
         </button>
       </div>
 
@@ -237,7 +238,7 @@ function Puzzles({ active }) {
           {stats && stats.played > 0 && (
             <p className="muted small">
               Resueltos {stats.solved} de {stats.played}
-              {stats.streak > 1 && <> · Racha 🔥 {stats.streak}</>}
+              {stats.streak > 1 && <> · <span className="streak"><Icon name="fire" size={14} /> Racha {stats.streak}</span></>}
             </p>
           )}
           <label className="theme-select">
@@ -253,7 +254,7 @@ function Puzzles({ active }) {
 
         <section className="card info">
           {view && <p className="level">Puzzle {view.id} · dificultad {view.done || view.replay ? view.rating : "?"}</p>}
-          {view?.replay && !view.done && <p className="replay-note small">↻ Repetición: no cuenta para el rating.</p>}
+          {view?.replay && !view.done && <p className="replay-note small"><Icon name="refresh" size={14} /> Repetición: no cuenta para el rating.</p>}
           {!view?.done && (
             <p className={`status ${feedback?.kind === "wrong" ? "loss" : feedback?.kind === "correct" ? "win" : "turn"}`} role="status">
               {view && <span className={`turn-dot ${view.playerColor === "b" ? "black" : "white"}`} aria-hidden="true" />}
@@ -267,13 +268,14 @@ function Puzzles({ active }) {
           {playing && (
             <div className="actions">
               <button onClick={handleHint} disabled={!myTurn} title="1ª vez: qué pieza mover. 2ª vez: la jugada. (H)">
-                💡 {activeHint?.level === 1 ? "Ver jugada" : "Pista"}
+                <Icon name="bulb" size={18} /> {activeHint?.level === 1 ? "Ver jugada" : "Pista"}
               </button>
-              <button onClick={handleSolution} disabled={!view || (busy && !display?.wrong)}>👁 Ver solución</button>
+              <button onClick={handleSolution} disabled={!view || (busy && !display?.wrong)}><Icon name="eye" size={18} /> Ver solución</button>
             </div>
           )}
           {activeHint && (
             <p className="hint-text">
+              <Icon name="bulb" size={16} />{" "}
               {activeHint.level === 1
                 ? "Mueve la pieza marcada en verde."
                 : <>La jugada es <strong>{figurine(activeHint.bestSan)}</strong>.</>}
@@ -281,26 +283,29 @@ function Puzzles({ active }) {
           )}
           {view?.done && (
             <div className="actions">
-              <button onClick={() => openPuzzle(view.id)} title="Volver a intentarlo (R)">↻ Repetir</button>
-              <button className="primary large" autoFocus onClick={() => load(theme)} title="Siguiente puzzle (N)">Siguiente puzzle →</button>
+              <button onClick={() => openPuzzle(view.id)} title="Volver a intentarlo (R)"><Icon name="refresh" size={18} /> Repetir</button>
+              <button className="primary large" autoFocus onClick={() => load(theme)} title="Siguiente puzzle (N)">Siguiente puzzle <Icon name="next" size={18} /></button>
             </div>
           )}
           {view?.done && fromGallery && (
             <div className="actions">
-              <button onClick={() => setMode("gallery")}>▦ Volver a la galería</button>
+              <button onClick={() => setMode("gallery")}><Icon name="grid" size={18} /> Volver a la galería</button>
             </div>
           )}
         </section>
 
         {feedback?.kind === "wrong" && !view?.done && (
-          <section className="card coach" style={{ borderLeftColor: "#eb5757" }}>
-            <p className="coach-title">
-              🎓 <strong>{figurine(feedback.san)}</strong> <span style={{ color: "#eb5757" }}>✗ No es la solución</span>
+          <section className="card coach" style={{ borderLeftColor: "var(--danger)" }} aria-live="polite">
+            <p className="coach-head">
+              <Icon name="school" size={20} /> <strong className="coach-move">{figurine(feedback.san)}</strong>
+              <span className="coach-badge" style={{ color: "var(--danger-text)", borderColor: "var(--danger)" }}>✗ No es la solución</span>
             </p>
-            {feedback.loading && <p className="muted small">Mirando tu jugada…</p>}
-            {feedback.lines?.map((t, i) => (
-              <p key={i}><CoachText text={t} /></p>
-            ))}
+            <div className="coach-body">
+              {feedback.loading && <p className="muted">Mirando tu jugada…</p>}
+              {feedback.lines?.map((t, i) => (
+                <p key={i}><CoachText text={t} /></p>
+              ))}
+            </div>
           </section>
         )}
       </aside>
@@ -313,13 +318,13 @@ function PuzzleResult({ view }) {
   let title, color;
   if (!view.failed && view.hints === 0) {
     title = "✓ ¡Resuelto!";
-    color = "#6fcf97";
+    color = "var(--success)";
   } else if (!view.failed) {
     title = "✓ Resuelto con pistas";
-    color = "#f2c94c";
+    color = "var(--warning)";
   } else {
     title = "✗ Puzzle fallado";
-    color = "#eb5757";
+    color = "var(--danger)";
   }
   const delta = view.ratingDelta;
 

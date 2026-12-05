@@ -11,7 +11,7 @@ func TestLessonsPlayable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list) < 10 {
+	if len(list) < 20 {
 		t.Fatalf("solo %d lecciones", len(list))
 	}
 	ids := map[string]bool{}
@@ -20,6 +20,7 @@ func TestLessonsPlayable(t *testing.T) {
 			t.Errorf("id repetido: %s", l.ID)
 		}
 		ids[l.ID] = true
+		checkStandard(t, l)
 		for i, st := range l.Steps {
 			where := l.ID + "/" + st.Title
 			b, err := Describe(st.FEN)
@@ -27,7 +28,7 @@ func TestLessonsPlayable(t *testing.T) {
 				t.Errorf("%s: FEN: %v", where, err)
 				continue
 			}
-			if st.Task == nil {
+			if st.Task == nil || st.Task.Kind != "" {
 				continue
 			}
 			if len(b.LegalMoves) == 0 {
@@ -64,6 +65,60 @@ func TestLessonsPlayable(t *testing.T) {
 				fen = nb.FEN
 			}
 		}
+	}
+}
+
+// Formato común de todas las lecciones: explicación, al menos dos
+// ejercicios y un resumen final.
+var groups = map[string]bool{"Fundamentos": true, "Táctica": true, "Aperturas": true, "Finales": true}
+
+func checkStandard(t *testing.T, l Lesson) {
+	t.Helper()
+	if l.Title == "" || l.Summary == "" || !groups[l.Group] {
+		t.Errorf("%s: falta título, resumen o grupo válido (%q)", l.ID, l.Group)
+	}
+	if len(l.Steps) < 3 {
+		t.Errorf("%s: %d pasos, mínimo 3", l.ID, len(l.Steps))
+	}
+	if n := len(l.KeyPoints); n < 2 || n > 4 {
+		t.Errorf("%s: %d ideas clave, deben ser 2–4", l.ID, n)
+	}
+	for _, st := range l.Steps {
+		if len(st.Text) == 0 || st.Title == "" {
+			t.Errorf("%s/%s: paso sin título o explicación", l.ID, st.Title)
+		}
+		// Cada paso tiene su ejercicio: así el alumno siempre hace algo y el
+		// progreso del paso se puede marcar.
+		task := st.Task
+		if task == nil {
+			t.Errorf("%s/%s: paso sin ejercicio", l.ID, st.Title)
+			continue
+		}
+		if task.Prompt == "" || task.Hint == "" || task.Success == "" {
+			t.Errorf("%s/%s: ejercicio sin enunciado, pista o mensaje de acierto", l.ID, st.Title)
+		}
+		switch task.Kind {
+		case "":
+		case "squares":
+			if len(task.Squares) == 0 {
+				t.Errorf("%s/%s: no hay casillas que tocar", l.ID, st.Title)
+			}
+			for _, sq := range task.Squares {
+				if len(sq) != 2 || sq[0] < 'a' || sq[0] > 'h' || sq[1] < '1' || sq[1] > '8' {
+					t.Errorf("%s/%s: casilla no válida %q", l.ID, st.Title, sq)
+				}
+			}
+		case "choice":
+			if len(task.Options) < 2 || task.Answer < 0 || task.Answer >= len(task.Options) {
+				t.Errorf("%s/%s: pregunta con opciones o respuesta no válidas", l.ID, st.Title)
+			}
+		default:
+			t.Errorf("%s/%s: tipo de ejercicio desconocido %q", l.ID, st.Title, task.Kind)
+		}
+	}
+	// La lección empieza explicando: el primer paso no puede ser solo un ejercicio sin texto.
+	if len(l.Steps) > 0 && len(l.Steps[0].Text) == 0 {
+		t.Errorf("%s: el primer paso debe explicar", l.ID)
 	}
 }
 

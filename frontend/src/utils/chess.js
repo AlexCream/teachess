@@ -11,18 +11,24 @@ export function figurine(san) {
 
 // Calificaciones de jugada (coinciden con functions/analisis).
 export const MOVE_CLASSES = {
-  best: { label: "Mejor jugada", symbol: "★", color: "#5bc0de" },
-  excellent: { label: "Excelente", symbol: "!", color: "#6fcf97" },
-  good: { label: "Buena", symbol: "✓", color: "#9fb0c6" },
-  inaccuracy: { label: "Imprecisión", symbol: "?!", color: "#f2c94c" },
-  mistake: { label: "Error", symbol: "?", color: "#f2994a" },
-  blunder: { label: "Error grave", symbol: "??", color: "#eb5757" },
+  best: { label: "Mejor jugada", symbol: "★", color: "#0369a1" },
+  excellent: { label: "Excelente", symbol: "!", color: "#15803d" },
+  good: { label: "Buena", symbol: "✓", color: "#4c4f7a" },
+  inaccuracy: { label: "Imprecisión", symbol: "?!", color: "#a16207" },
+  mistake: { label: "Error", symbol: "?", color: "#c2410c" },
+  blunder: { label: "Error grave", symbol: "??", color: "#dc2626" },
 };
 export const CLASS_ORDER = ["best", "excellent", "good", "inaccuracy", "mistake", "blunder"];
 
 // Resultado desde el punto de vista del jugador.
-export function outcomeFor(result, playerColor) {
+// kind: "bot" (contra Stockfish), "human" (dos jugadores) o "import".
+export function outcomeFor(result, playerColor, kind = "bot") {
   if (result === "1/2-1/2") return { text: "Tablas", kind: "draw" };
+  if (kind && kind !== "bot") {
+    if (result === "1-0") return { text: "Ganan blancas", kind: "none" };
+    if (result === "0-1") return { text: "Ganan negras", kind: "none" };
+    return { text: "Sin terminar", kind: "none" };
+  }
   if (result === "1-0" || result === "0-1") {
     const won = (result === "1-0") === (playerColor === "w");
     return won ? { text: "Victoria", kind: "win" } : { text: "Derrota", kind: "loss" };

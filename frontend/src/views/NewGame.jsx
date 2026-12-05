@@ -1,31 +1,46 @@
-// NewGame.jsx — partida contra Stockfish. Es dueño del estado; el tablero solo dibuja.
+// NewGame.jsx — partida contra Stockfish o entre dos personas, desde el
+// principio o desde una posición del editor. Es dueño del estado; el tablero solo dibuja.
 import { useEffect, useRef, useState } from "react";
 import GameBoard from "../assets/components/GameBoard";
 import EvalBar from "../assets/components/EvalBar";
 import CoachText from "../assets/components/CoachText";
+import Icon from "../assets/components/Icon";
 import { useConfirm } from "../assets/components/ConfirmDialog";
 import {
   BotMove, CoachLastMove, EngineStatus, GetInsight, GetLevels, Hint,
-  NewGame as StartGame, PlayerMove, Resign, Undo,
+  NewGameWith, PlayerMove, Resign, Undo,
 } from "../../wailsjs/go/main/App";
 import { MOVE_CLASSES, START_FEN, errorText, figurine } from "../utils/chess";
-import { usePref } from "../utils/settings";
+import { getSettings, usePref } from "../utils/settings";
 import { play } from "../utils/sound";
 
 const MIN_BOT_DELAY_MS = 400; // que el bot no responda "instantáneamente"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const MODES = [
+  { value: "bot", label: "Contra Stockfish", help: "La máquina, a tu nivel" },
+  { value: "human", label: "Dos jugadores", help: "En este mismo equipo" },
+];
+
 const COLORS = [
   { value: "w", label: "Blancas", icon: "♔" },
   { value: "b", label: "Negras", icon: "♚" },
-  { value: "random", label: "Al azar", icon: "🎲" },
+  { value: "random", label: "Al azar", icon: <Icon name="dice" size={26} /> },
 ];
 
-function NewGame({ active, onReview }) {
+function NewGame({ active, onReview, startPosition, onClearStart }) {
   const [confirmDialog, ask] = useConfirm();
   const [levels, setLevels] = useState([]);
   const [level, setLevel] = useState(3);
   const [color, setColor] = useState("w");
+  const [mode, setMode] = useState(() => localStorage.getItem("teachess.playMode") || "bot");
+  const [autoFlip, setAutoFlip] = usePref("autoFlip", false);
+  const [forceSetup, setForceSetup] = useState(false);
+  useEffect(() => localStorage.setItem("teachess.playMode", mode), [mode]);
+  // Al llegar una posición desde el editor, mostrar la configuración aunque haya una partida.
+  useEffect(() => {
+    if (startPosition) setForceSetup(true);
+  }, [startPosition]);
   const [state, setState] = useState(null);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
@@ -45,7 +60,7 @@ function NewGame({ active, onReview }) {
   useEffect(() => {
     if (!state) return;
     if (state.over && !wasOver.current) {
-      play(state.winner === "player" ? "win" : state.winner === "bot" ? "loss" : "draw", 0.25);
+      play(state.winner === "draw" ? "draw" : state.winner === "bot" ? "loss" : "win", 0.25);
     }
     wasOver.current = state.over;
   }, [state?.over]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -88,12 +103,13 @@ function NewGame({ active, onReview }) {
     setCoach(null);
     setInsight(null);
     try {
-      const st = await StartGame(color, Number(level));
+      const st = await NewGameWith({ mode, color, level: Number(level), fen: startPosition?.fen ?? "", name: getSettings().playerName ?? "" });
       wasOver.current = false;
       play("start");
       setState(st);
-      setEngineError("");
-      if (st.turn !== st.playerColor) await botTurn();
+      setForceSetup(false);
+      if (mode === "bot") setEngineError("");
+      if (st.mode !== "human" && st.turn !== st.playerColor) await botTurn();
     } catch (e) {
       setEngineError(errorText(e));
     }
@@ -113,7 +129,7 @@ function NewGame({ active, onReview }) {
       const st = await PlayerMove(uci);
       setState(st);
       if (showCoach) coachMove(st.history.length - 1);
-      if (!st.over && st.turn !== st.playerColor) await botTurn();
+      if (!st.over && st.mode !== "human" && st.turn !== st.playerColor) await botTurn();
     } catch (e) {
       setError(errorText(e));
     }
@@ -146,12 +162,23 @@ function NewGame({ active, onReview }) {
   }
 
   async function handleResign() {
-    const ok = await ask({
-      title: "¿Rendirte?",
-      message: "La partida terminará como derrota y se guardará en Mis partidas.",
-      confirmLabel: "Rendirme",
-      danger: true,
-    });
+    const side = state?.turn === "b" ? "negras" : "blancas";
+    const other = state?.turn === "b" ? "blancas" : "negras";
+    const ok = await ask(
+      human
+        ? {
+            title: `¿Abandonan las ${side}?`,
+            message: `Ganarán las ${other} y la partida se guardará en Mis partidas.`,
+            confirmLabel: "Abandonar",
+            danger: true,
+          }
+        : {
+            title: "¿Rendirte?",
+            message: "La partida terminará como derrota y se guardará en Mis partidas.",
+            confirmLabel: "Rendirme",
+            danger: true,
+          }
+    );
     if (!ok) return;
     try {
       setState(await Resign());
@@ -161,7 +188,9 @@ function NewGame({ active, onReview }) {
   }
 
   const playing = state && !state.over;
-  const myTurn = playing && state.turn === state.playerColor && !thinking;
+  const human = state?.mode === "human";
+  const myTurn = playing && !thinking && (human || state.turn === state.playerColor);
+  const showSetup = !playing || forceSetup;
 
   // Atajos: H = pista, Ctrl+Z = deshacer.
   const keys = useRef({});
@@ -178,12 +207,23 @@ function NewGame({ active, onReview }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [active]);
-  const orientation = (state?.playerColor ?? color) === "b" ? "black" : "white";
+  let orientation = (state?.playerColor ?? color) === "b" ? "black" : "white";
+  if (state ? human : mode === "human") orientation = autoFlip && state?.turn === "b" ? "black" : "white";
   const levelInfo = levels.find((l) => l.number === (state?.level ?? Number(level)));
 
   let status = "Elige color y nivel, y pulsa «Empezar».";
   let statusKind = "idle";
-  if (state) {
+  if (state && human) {
+    const side = state.turn === "w" ? "blancas" : "negras";
+    if (state.over) {
+      const who = state.winner === "white" ? "Ganan las blancas." : state.winner === "black" ? "Ganan las negras." : "Tablas.";
+      status = `${who} ${state.reason} (${state.result})`;
+      statusKind = state.winner === "draw" ? "draw" : "win";
+    } else {
+      status = state.inCheck ? `¡Jaque! Mueven las ${side}.` : `Mueven las ${side}.`;
+      statusKind = state.inCheck ? "check" : "turn";
+    }
+  } else if (state) {
     if (state.over) {
       const who = state.winner === "player" ? "¡Has ganado!" : state.winner === "bot" ? "Has perdido." : "Tablas.";
       status = `${who} ${state.reason} (${state.result})`;
@@ -227,11 +267,49 @@ function NewGame({ active, onReview }) {
       </div>
 
       <aside className="side-panel">
-        {engineError && <div className="alert">⚠ {engineError}</div>}
+        {engineError && <div className="alert"><Icon name="warning" size={18} /> {engineError}</div>}
 
-        {!playing && (
+        {showSetup && (
           <section className="card setup">
-            <h2>{state ? "¿Otra partida?" : "Nueva partida"}</h2>
+            <h2>{state && !forceSetup ? "¿Otra partida?" : "Nueva partida"}</h2>
+            {startPosition && (
+              <div className="custom-start">
+                <span>
+                  <span className="muted small">Desde la posición</span>
+                  <strong>{startPosition.name || "Posición personalizada"}</strong>
+                </span>
+                <button className="icon-button" onClick={onClearStart} title="Empezar desde la posición inicial" aria-label="Quitar la posición personalizada">
+                  <Icon name="close" size={18} />
+                </button>
+              </div>
+            )}
+            <fieldset className="field">
+              <legend>Rival</legend>
+              <div className="segmented two" role="radiogroup" aria-label="Rival">
+                {MODES.map((m) => (
+                  <button
+                    key={m.value}
+                    role="radio"
+                    aria-checked={mode === m.value}
+                    className={mode === m.value ? "selected" : ""}
+                    onClick={() => setMode(m.value)}
+                  >
+                    <strong>{m.label}</strong>
+                    <span className="small muted">{m.help}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            {mode === "human" ? (
+              <label className="field switch-field">
+                <span>
+                  Girar el tablero en cada turno
+                  <span className="setting-help">Cada jugador ve sus piezas abajo.</span>
+                </span>
+                <input type="checkbox" className="switch" checked={autoFlip} onChange={(e) => setAutoFlip(e.target.checked)} />
+              </label>
+            ) : (
+            <>
             <fieldset className="field">
               <legend>Juegas con</legend>
               <div className="segmented" role="radiogroup" aria-label="Color">
@@ -266,26 +344,68 @@ function NewGame({ active, onReview }) {
               />
               <span className="range-ends muted small"><span>Principiante</span><span>Máximo</span></span>
             </label>
+            </>
+            )}
             <button className="primary large" onClick={start}>
-              {state ? "Jugar otra" : "Empezar"}
+              {state && !forceSetup ? "Jugar otra" : "Empezar"}
             </button>
+            {forceSetup && playing && (
+              <button className="link cancel-setup" onClick={() => setForceSetup(false)}>Volver a la partida en curso</button>
+            )}
           </section>
         )}
 
         {state && (
           <section className="card info">
             <p className="level">
-              Nivel {state.level}{levelInfo ? ` · ${levelInfo.name} (${levelInfo.approxElo})` : ""} · Juegas con{" "}
-              {state.playerColor === "w" ? "blancas" : "negras"}
+              {human ? (
+                "Dos jugadores"
+              ) : (
+                <>
+                  Nivel {state.level}{levelInfo ? ` · ${levelInfo.name} (${levelInfo.approxElo})` : ""} · Juegas con{" "}
+                  {state.playerColor === "w" ? "blancas" : "negras"}
+                </>
+              )}
+              {state.startFen ? " · posición personalizada" : ""}
             </p>
             {state.opening && (
-              <p className="opening" title={state.opening.nameEn}>📖 {state.opening.eco} · {state.opening.name}</p>
+              <p className="opening" title={state.opening.nameEn}><Icon name="book" size={16} /> {state.opening.eco} · {state.opening.name}</p>
             )}
             <p className={`status ${statusKind}`} role="status">
               <span className={`turn-dot ${state.turn === "w" ? "white" : "black"}`} aria-hidden="true" />
               {status}
             </p>
             {error && <p className="error">{error}</p>}
+          </section>
+        )}
+
+        {state && showCoach && <CoachPanel coach={coach} ply={hist.length} over={state.over} fen={fen} custom={!!state.startFen} />}
+
+        {state && (
+          <section className="card">
+            {state.over && state.savedId > 0 && (
+              <div className="actions top">
+                <button className="primary large" onClick={() => onReview(state.savedId)}><Icon name="search" size={18} /> Revisar con Stockfish</button>
+              </div>
+            )}
+            {playing && (
+              <div className="actions top">
+                <button onClick={handleHint} disabled={!myTurn} title="1ª vez: qué pieza mover. 2ª vez: la jugada. (H)">
+                  <Icon name="bulb" size={18} /> {activeHint?.level === 1 ? "Ver jugada" : "Pista"}
+                </button>
+                <button onClick={handleUndo} disabled={thinking} title="Deshacer (Ctrl+Z)"><Icon name="undo" size={18} /> Deshacer</button>
+                <button className="subtle-danger" onClick={handleResign} disabled={thinking}><Icon name="flag" size={18} /> {human ? "Abandonar" : "Rendirse"}</button>
+              </div>
+            )}
+            {activeHint && (
+              <p className="hint-text">
+                <Icon name="bulb" size={16} />{" "}
+                {activeHint.level === 1
+                  ? "Mueve la pieza marcada en verde."
+                  : <>La mejor jugada es <strong>{figurine(activeHint.bestSan)}</strong>.</>}
+              </p>
+            )}
+            {state.hints > 0 && <p className="muted small hints-used">Pistas usadas: {state.hints}</p>}
 
             <ol className="moves">
               {pairs.map(([n, w, b]) => (
@@ -298,34 +418,8 @@ function NewGame({ active, onReview }) {
               {hist.length === 0 && <li className="moves-empty muted small">Aún no hay jugadas.</li>}
               <li ref={movesEndRef} className="moves-end" />
             </ol>
-
-            {state.over && state.savedId > 0 && (
-              <div className="actions">
-                <button className="primary" onClick={() => onReview(state.savedId)}>🔍 Revisar con Stockfish</button>
-              </div>
-            )}
-
-            {playing && (
-              <div className="actions">
-                <button onClick={handleHint} disabled={!myTurn} title="1ª vez: qué pieza mover. 2ª vez: la jugada. (H)">
-                  💡 {activeHint?.level === 1 ? "Ver jugada" : "Pista"}
-                </button>
-                <button onClick={handleUndo} disabled={thinking} title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
-                <button className="subtle-danger" onClick={handleResign} disabled={thinking}>⚑ Rendirse</button>
-              </div>
-            )}
-            {activeHint && (
-              <p className="hint-text">
-                {activeHint.level === 1
-                  ? "Mueve la pieza marcada en verde."
-                  : <>La mejor jugada es <strong>{figurine(activeHint.bestSan)}</strong>.</>}
-              </p>
-            )}
-            {state.hints > 0 && <p className="muted small">Pistas usadas: {state.hints}</p>}
           </section>
         )}
-
-        {state && showCoach && <CoachPanel coach={coach} />}
 
         {state && (
           <section className="card toggles">
@@ -333,6 +427,12 @@ function NewGame({ active, onReview }) {
               Comentarios del maestro
               <input type="checkbox" className="switch" checked={showCoach} onChange={(e) => setShowCoach(e.target.checked)} />
             </label>
+            {human && (
+              <label>
+                Girar el tablero en cada turno
+                <input type="checkbox" className="switch" checked={autoFlip} onChange={(e) => setAutoFlip(e.target.checked)} />
+              </label>
+            )}
             <label>
               Barra de evaluación
               <input type="checkbox" className="switch" checked={showEval} onChange={(e) => setShowEval(e.target.checked)} />
@@ -354,45 +454,67 @@ const DEFAULT_COMMENT = {
   blunder: "Cuidado: esta jugada es un error grave.",
 };
 
-function CoachPanel({ coach }) {
-  if (!coach) {
+// Consejos generales para cuando no hay nada que comentar (según la fase).
+const TIPS_OPENING = [
+  "Ocupa el centro con peones y desarrolla caballos y alfiles antes de mover la dama.",
+  "Enroca pronto: el rey en el centro corre peligro cuando se abren columnas.",
+  "No muevas la misma pieza dos veces en la apertura sin un buen motivo.",
+];
+const TIPS_GAME = [
+  "Antes de mover, revisa los jaques, capturas y amenazas del rival.",
+  "Pregúntate qué quiere hacer el rival con su última jugada.",
+  "Busca piezas sin defender: las tuyas y las del rival.",
+  "Si vas ganando material, cambia piezas; si vas perdiendo, evita los cambios.",
+];
+const TIPS_END = [
+  "En el final, el rey es una pieza de ataque: llévalo al centro.",
+  "Los peones pasados deben avanzar: empújalos con el apoyo del rey.",
+];
+// El consejo depende de la fase: por material en el tablero y por jugadas hechas.
+function tipFor(ply, fen, custom) {
+  const pieces = (fen.split(" ")[0].match(/[qrbnQRBN]/g) || []).length;
+  let list = TIPS_GAME;
+  if (pieces <= 4) list = TIPS_END;
+  else if (!custom && ply < 16) list = TIPS_OPENING;
+  return list[Math.floor(ply / 2) % list.length];
+}
+
+function CoachPanel({ coach, ply, over, fen, custom }) {
+  const tip = !over && <p className="coach-tip"><Icon name="bulb" size={16} /> <span>{tipFor(ply, fen, custom)}</span></p>;
+  if (!coach || coach.loading || !coach.move) {
     return (
-      <section className="card coach">
-        <p className="coach-title">🎓 Maestro</p>
-        <p className="muted small">Haz una jugada y te diré qué tal ha estado.</p>
-      </section>
-    );
-  }
-  if (coach.loading || !coach.move) {
-    return (
-      <section className="card coach">
-        <p className="coach-title">🎓 Maestro</p>
-        <p className="muted small">Mirando tu jugada…</p>
+      <section className="card coach" aria-live="polite">
+        <p className="coach-head"><Icon name="school" size={20} /> <strong>Maestro</strong></p>
+        <p className="coach-body muted">{coach ? "Mirando tu jugada…" : "Haz una jugada y te diré qué tal ha estado."}</p>
+        {tip}
       </section>
     );
   }
   const mv = coach.move;
   const info = MOVE_CLASSES[mv.class];
   return (
-    <section className="card coach" style={{ borderLeftColor: info.color }}>
-      <p className="coach-title">
-        🎓 <strong>{figurine(mv.san)}</strong>{" "}
-        <span style={{ color: info.color }}>
+    <section className={`card coach coach-${mv.class}`} style={{ borderLeftColor: info.color }} aria-live="polite">
+      <p className="coach-head">
+        <Icon name="school" size={20} /> <strong className="coach-move">{figurine(mv.san)}</strong>
+        <span className="coach-badge" style={{ color: info.color, borderColor: info.color }}>
           {info.symbol} {info.label}
         </span>
       </p>
-      {!mv.explanation?.length && <p>{DEFAULT_COMMENT[mv.class]}</p>}
-      {mv.explanation?.map((t, i) => (
-        <p key={i}>
-          <CoachText text={t} />
-        </p>
-      ))}
-      {mv.class !== "best" && mv.bestSan && ["inaccuracy", "mistake", "blunder"].includes(mv.class) &&
-        !mv.explanation?.some((t) => t.includes("{{" + mv.bestSan + "}}")) && (
-        <p className="muted small">
-          Mejor era <strong>{figurine(mv.bestSan)}</strong>.
-        </p>
-      )}
+      <div className="coach-body">
+        {!mv.explanation?.length && <p>{DEFAULT_COMMENT[mv.class]}</p>}
+        {mv.explanation?.map((t, i) => (
+          <p key={i}>
+            <CoachText text={t} />
+          </p>
+        ))}
+        {mv.class !== "best" && mv.bestSan && ["inaccuracy", "mistake", "blunder"].includes(mv.class) &&
+          !mv.explanation?.some((t) => t.includes("{{" + mv.bestSan + "}}")) && (
+          <p className="muted">
+            Mejor era <strong>{figurine(mv.bestSan)}</strong>.
+          </p>
+        )}
+      </div>
+      {tip}
     </section>
   );
 }

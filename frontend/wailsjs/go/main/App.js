@@ -14,8 +14,16 @@ export function CancelAnalysis() {
   return window['go']['main']['App']['CancelAnalysis']();
 }
 
+export function CheckPosition(arg1) {
+  return window['go']['main']['App']['CheckPosition'](arg1);
+}
+
 export function CoachLastMove() {
   return window['go']['main']['App']['CoachLastMove']();
+}
+
+export function DeleteBoard(arg1) {
+  return window['go']['main']['App']['DeleteBoard'](arg1);
 }
 
 export function DeleteGame(arg1) {
@@ -30,8 +38,16 @@ export function ExplainPuzzleMistake() {
   return window['go']['main']['App']['ExplainPuzzleMistake']();
 }
 
+export function ExportGamePGN(arg1) {
+  return window['go']['main']['App']['ExportGamePGN'](arg1);
+}
+
 export function GetGame(arg1) {
   return window['go']['main']['App']['GetGame'](arg1);
+}
+
+export function GetGamePGN(arg1) {
+  return window['go']['main']['App']['GetGamePGN'](arg1);
 }
 
 export function GetInsight() {
@@ -44,6 +60,10 @@ export function GetLessons() {
 
 export function GetLevels() {
   return window['go']['main']['App']['GetLevels']();
+}
+
+export function GetProfileStats() {
+  return window['go']['main']['App']['GetProfileStats']();
 }
 
 export function GetPuzzleStats() {
@@ -62,12 +82,24 @@ export function Hint() {
   return window['go']['main']['App']['Hint']();
 }
 
+export function ImportPGN(arg1) {
+  return window['go']['main']['App']['ImportPGN'](arg1);
+}
+
+export function ImportPGNFile() {
+  return window['go']['main']['App']['ImportPGNFile']();
+}
+
 export function LessonBoard(arg1) {
   return window['go']['main']['App']['LessonBoard'](arg1);
 }
 
 export function LessonPlay(arg1, arg2) {
   return window['go']['main']['App']['LessonPlay'](arg1, arg2);
+}
+
+export function ListBoards() {
+  return window['go']['main']['App']['ListBoards']();
 }
 
 export function ListGames() {
@@ -80,6 +112,10 @@ export function ListPuzzles(arg1) {
 
 export function NewGame(arg1, arg2) {
   return window['go']['main']['App']['NewGame'](arg1, arg2);
+}
+
+export function NewGameWith(arg1) {
+  return window['go']['main']['App']['NewGameWith'](arg1);
 }
 
 export function NextPuzzle(arg1) {
@@ -108,6 +144,10 @@ export function PuzzleSolution() {
 
 export function Resign() {
   return window['go']['main']['App']['Resign']();
+}
+
+export function SaveBoard(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SaveBoard'](arg1, arg2, arg3);
 }
 
 export function StartPuzzle(arg1) {

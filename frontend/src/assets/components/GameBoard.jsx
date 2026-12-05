@@ -34,7 +34,7 @@ function findKing(fen, color) {
   return null;
 }
 
-function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMoves = [], lastMove = "", inCheck = false, turn = "w", interactive = true, onMove, hintSquare = null, arrows = [], wrongMove = "", lastMoveColor = null, highlights = [] }) {
+function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMoves = [], lastMove = "", inCheck = false, turn = "w", interactive = true, onMove, hintSquare = null, arrows = [], wrongMove = "", lastMoveColor = null, highlights = [], onSquarePick = null, squareMarks = {} }) {
   const settings = useSettings();
   const theme = BOARD_THEMES[settings.boardTheme] ?? BOARD_THEMES.verde;
   const [selected, setSelected] = useState(null);
@@ -81,6 +81,10 @@ function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMo
   }
 
   function handleSquareClick({ square }) {
+    if (onSquarePick) {
+      onSquarePick(square); // ejercicios de tocar casillas
+      return;
+    }
     if (!interactive) return;
     if (selected && movesFrom[selected]?.has(square)) {
       tryMove(selected, square);
@@ -119,6 +123,10 @@ function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMo
     }
   }
 
+  for (const [sq, style] of Object.entries(squareMarks)) {
+    squareStyles[sq] = { ...squareStyles[sq], ...style };
+  }
+
   const options = {
     position: fen,
     boardOrientation: orientation,
@@ -141,11 +149,13 @@ function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMo
     darkSquareStyle: { backgroundColor: theme.dark },
     lightSquareNotationStyle: { color: theme.dark, fontWeight: 700 },
     darkSquareNotationStyle: { color: theme.light, fontWeight: 700 },
-    boardStyle: { borderRadius: 6, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.35)" },
+    boardStyle: settings.view3d
+      ? { borderRadius: 10, overflow: "visible" }
+      : { borderRadius: 14, overflow: "hidden", boxShadow: "0 0 0 4px #c7d2fe, 0 10px 28px rgba(79,70,229,0.18)" },
   };
 
   return (
-    <div className="board-wrap">
+    <div className={settings.view3d ? "board-wrap board-3d" : "board-wrap"}>
       <Chessboard options={{ id: boardId, ...options }} />
       {pendingPromo && (
         <div className="promo-overlay" onClick={() => setPendingPromo(null)}>

@@ -1,10 +1,13 @@
-// Package gameplay mantiene el estado de una partida contra el bot.
+// Package gameplay mantiene el estado de una partida: contra el bot o entre
+// dos personas en el mismo equipo, desde la posición inicial o desde una
+// posición personalizada.
 // El backend es la fuente de verdad: el frontend solo muestra lo que
 // devuelve State().
 package gameplay
 
 import (
 	"errors"
+	"fmt"
 	"math/rand"
 	"strings"
 	"teachess/functions/openings"
@@ -18,14 +21,16 @@ import (
 type State struct {
 	FEN         string   `json:"fen"`
 	Turn        string   `json:"turn"`        // "w" o "b"
-	PlayerColor string   `json:"playerColor"` // "w" o "b"
+	PlayerColor string   `json:"playerColor"` // "w" o "b" (en modo dos jugadores, siempre "w")
+	Mode        string   `json:"mode"`        // "bot" o "human"
+	StartFEN    string   `json:"startFen"`    // "" si se empezó desde la posición inicial
 	LegalMoves  []string `json:"legalMoves"`  // en UCI: "e2e4", "e7e8q"
 	LastMove    string   `json:"lastMove"`    // en UCI, "" si no hay
 	History     []string `json:"history"`     // en SAN: "e4", "Nf3", "O-O"
 	InCheck     bool     `json:"inCheck"`
 	Over        bool     `json:"over"`
 	Result      string   `json:"result"` // "1-0", "0-1", "1/2-1/2", "*"
-	Winner      string   `json:"winner"` // "player", "bot", "draw" o ""
+	Winner      string   `json:"winner"` // "player", "bot", "draw" o "" (dos jugadores: "white", "black", "draw")
 	Reason      string   `json:"reason"` // motivo del final, en español
 	Level       int      `json:"level"`
 	PGN         string   `json:"pgn"`
@@ -35,24 +40,64 @@ type State struct {
 	Opening *openings.Opening `json:"opening"` // apertura reconocida (nil si ninguna)
 }
 
-// Session es una partida del jugador contra el bot.
+// Modos de juego.
+const (
+	ModeBot   = "bot"
+	ModeHuman = "human"
+)
+
+// Options configura una partida nueva.
+type Options struct {
+	Mode  string `json:"mode"`  // "bot" (por defecto) o "human"
+	Color string `json:"color"` // "w", "b" o "random" (solo contra el bot)
+	Level int    `json:"level"` // 1–10 (solo contra el bot)
+	FEN   string `json:"fen"`   // posición de partida; "" = posición inicial
+	Name  string `json:"name"`  // nombre del jugador (perfil); "" = "Jugador"
+}
+
+// Session es una partida.
 type Session struct {
 	game        *chess.Game
+	mode        string
+	startFEN    string   // "" = posición inicial
 	moves       []string // jugadas en UCI, para poder deshacer
 	sans        []string
 	playerColor chess.Color
 	level       bot.Level
 	resigned    bool
-	hints       int // pistas usadas
+	hints       int    // pistas usadas
+	name        string // nombre del jugador
 }
 
 // ErrGameOver se devuelve al intentar jugar en una partida terminada.
 var ErrGameOver = errors.New("la partida ya terminó")
 
-// NewSession crea una partida. color es "w", "b" o "random".
+// NewSession crea una partida contra el bot desde la posición inicial.
+// color es "w", "b" o "random".
 func NewSession(color string, level int) *Session {
+	s, _ := NewSessionWith(Options{Mode: ModeBot, Color: color, Level: level})
+	return s
+}
+
+// NewSessionWith crea una partida con las opciones dadas. Devuelve error si
+// la posición de partida no es válida.
+func NewSessionWith(o Options) (*Session, error) {
+	mode := ModeBot
+	if o.Mode == ModeHuman {
+		mode = ModeHuman
+	}
+	start := ""
+	if strings.TrimSpace(o.FEN) != "" {
+		fen, err := ValidateFEN(o.FEN)
+		if err != nil {
+			return nil, err
+		}
+		if fen != chess.StartingPosition().String() {
+			start = fen
+		}
+	}
 	pc := chess.White
-	switch color {
+	switch o.Color {
 	case "b":
 		pc = chess.Black
 	case "random":
@@ -60,12 +105,49 @@ func NewSession(color string, level int) *Session {
 			pc = chess.Black
 		}
 	}
-	return &Session{
-		game:        chess.NewGame(),
-		playerColor: pc,
-		level:       bot.LevelByNumber(level),
+	if mode == ModeHuman {
+		pc = chess.White
 	}
+	name := strings.TrimSpace(o.Name)
+	if r := []rune(name); len(r) > 40 {
+		name = string(r[:40])
+	}
+	if name == "" {
+		name = "Jugador"
+	}
+	s := &Session{mode: mode, startFEN: start, playerColor: pc, level: bot.LevelByNumber(o.Level), name: name}
+	s.game = s.newGame()
+	return s, nil
 }
+
+// newGame crea la partida de la librería desde la posición de partida.
+func (s *Session) newGame() *chess.Game {
+	g := chess.NewGame()
+	if s.startFEN != "" {
+		if opt, err := chess.FEN(s.startFEN); err == nil { // ya validada
+			g = chess.NewGame(opt)
+			// Etiquetas estándar del PGN para partidas que no empiezan desde el principio.
+			g.AddTagPair("SetUp", "1")
+			g.AddTagPair("FEN", s.startFEN)
+		}
+	}
+	// Nombres de los bandos, para que el PGN exportado diga quién jugó.
+	white, black := s.name, fmt.Sprintf("Stockfish nivel %d", s.level.Number)
+	if s.mode == ModeHuman {
+		white, black = "Blancas", "Negras"
+	} else if s.playerColor == chess.Black {
+		white, black = black, white
+	}
+	g.AddTagPair("White", white)
+	g.AddTagPair("Black", black)
+	return g
+}
+
+// PlayerName es el nombre del jugador de la partida.
+func (s *Session) PlayerName() string { return s.name }
+
+// Human indica si es una partida entre dos personas.
+func (s *Session) Human() bool { return s.mode == ModeHuman }
 
 func (s *Session) Level() bot.Level { return s.level }
 func (s *Session) FEN() string      { return s.game.FEN() }
@@ -74,6 +156,9 @@ func (s *Session) Over() bool { return s.game.Outcome() != chess.NoOutcome }
 
 // IsPlayerTurn indica si le toca mover al jugador.
 func (s *Session) IsPlayerTurn() bool {
+	if s.Human() {
+		return !s.Over()
+	}
 	return !s.Over() && s.game.Position().Turn() == s.playerColor
 }
 
@@ -134,30 +219,39 @@ func (s *Session) Undo() error {
 		return errors.New("no se puede deshacer después de rendirse")
 	}
 	n := len(s.moves)
+	if s.Human() {
+		// Entre dos personas se deshace solo la última jugada.
+		if n == 0 {
+			return errors.New("no hay jugadas que deshacer")
+		}
+		return s.replay(s.moves[:n-1])
+	}
 	// Quitar la última jugada del bot (si la hay) y la del jugador anterior.
 	cut := n
 	for cut > 0 {
 		cut--
-		if colorOfPly(cut) == s.playerColor {
+		if s.colorOfPly(cut) == s.playerColor {
 			break
 		}
 	}
-	if cut == n || colorOfPly(cut) != s.playerColor {
+	if cut == n || s.colorOfPly(cut) != s.playerColor {
 		return errors.New("no hay jugadas tuyas que deshacer")
 	}
 	return s.replay(s.moves[:cut])
 }
 
-func colorOfPly(i int) chess.Color {
+// colorOfPly devuelve el color que hizo la media jugada i (0 = la primera).
+func (s *Session) colorOfPly(i int) chess.Color {
+	first := s.game.Positions()[0].Turn()
 	if i%2 == 0 {
-		return chess.White
+		return first
 	}
-	return chess.Black
+	return first.Other()
 }
 
 func (s *Session) replay(moves []string) error {
 	keep := append([]string(nil), moves...)
-	s.game = chess.NewGame()
+	s.game = s.newGame()
 	s.moves = nil
 	s.sans = nil
 	for _, m := range keep {
@@ -174,6 +268,11 @@ func (s *Session) Resign() {
 		return
 	}
 	s.resigned = true
+	if s.Human() {
+		// Entre dos personas abandona el bando al que le toca mover.
+		s.game.Resign(s.game.Position().Turn())
+		return
+	}
 	s.game.Resign(s.playerColor)
 }
 
@@ -184,6 +283,8 @@ func (s *Session) State() State {
 		FEN:         s.game.FEN(),
 		Turn:        colorCode(pos.Turn()),
 		PlayerColor: colorCode(s.playerColor),
+		Mode:        s.mode,
+		StartFEN:    s.startFEN,
 		History:     append([]string{}, s.sans...),
 		Result:      s.game.Outcome().String(),
 		Level:       s.level.Number,
@@ -209,9 +310,9 @@ func (s *Session) State() State {
 		case chess.Draw:
 			st.Winner = "draw"
 		case chess.WhiteWon:
-			st.Winner = winnerFor(chess.White, s.playerColor)
+			st.Winner = s.winnerFor(chess.White)
 		case chess.BlackWon:
-			st.Winner = winnerFor(chess.Black, s.playerColor)
+			st.Winner = s.winnerFor(chess.Black)
 		}
 	} else {
 		for _, m := range s.game.ValidMoves() {
@@ -239,8 +340,14 @@ func colorCode(c chess.Color) string {
 	return "w"
 }
 
-func winnerFor(won, player chess.Color) string {
-	if won == player {
+func (s *Session) winnerFor(won chess.Color) string {
+	if s.Human() {
+		if won == chess.White {
+			return "white"
+		}
+		return "black"
+	}
+	if won == s.playerColor {
 		return "player"
 	}
 	return "bot"
@@ -275,7 +382,8 @@ func (s *Session) LastPlayerMove() (ply int, before *chess.Position, m *chess.Mo
 	positions := s.game.Positions()
 	moves := s.game.Moves()
 	for i := len(moves) - 1; i >= 0; i-- {
-		if positions[i].Turn() == s.playerColor {
+		// Entre dos personas, el maestro comenta la última jugada de cualquiera.
+		if s.Human() || positions[i].Turn() == s.playerColor {
 			return i, positions[i], moves[i], positions[i+1], true
 		}
 	}

@@ -22,7 +22,9 @@ type Lesson struct {
 	Group   string `json:"group"` // Fundamentos, Táctica, Aperturas, Finales
 	Title   string `json:"title"`
 	Summary string `json:"summary"`
-	Steps   []Step `json:"steps"`
+	// KeyPoints: lo que hay que recordar (2–4 frases), se muestra al terminar.
+	KeyPoints []string `json:"keyPoints"`
+	Steps     []Step   `json:"steps"`
 }
 
 // Step es una pantalla de la lección: una posición con su explicación y,
@@ -31,21 +33,28 @@ type Step struct {
 	Title      string     `json:"title"`
 	Text       []string   `json:"text"` // párrafos; las jugadas van entre {{ }}
 	FEN        string     `json:"fen"`
-	Arrows     [][]string `json:"arrows,omitempty"`    // [[desde, hasta], ...]
+	Arrows     [][]string `json:"arrows,omitempty"`     // [[desde, hasta], ...]
 	Highlights []string   `json:"highlights,omitempty"` // casillas a resaltar
 	Task       *Task      `json:"task,omitempty"`
 }
 
-// Task es un ejercicio sobre la posición del paso.
+// Task es un ejercicio sobre la posición del paso. Hay tres tipos:
+//   - "" (jugadas): el alumno mueve en el tablero (Moves o Goal "mate").
+//   - "squares": el alumno toca en el tablero todas las casillas de Squares.
+//   - "choice": pregunta con varias respuestas; Answer es la correcta.
 type Task struct {
+	Kind   string `json:"kind,omitempty"`
 	Prompt string `json:"prompt"`
 	// Moves alterna jugada del alumno y respuesta del rival, en UCI. Una
 	// jugada del alumno puede tener alternativas separadas por "|".
 	Moves []string `json:"moves,omitempty"`
 	// Goal "mate": vale cualquier jugada que dé mate (Moves se ignora).
-	Goal    string `json:"goal,omitempty"`
-	Hint    string `json:"hint"`
-	Success string `json:"success"`
+	Goal    string   `json:"goal,omitempty"`
+	Hint    string   `json:"hint"`
+	Success string   `json:"success"`
+	Squares []string `json:"squares,omitempty"`
+	Options []string `json:"options,omitempty"`
+	Answer  int      `json:"answer,omitempty"`
 }
 
 var (

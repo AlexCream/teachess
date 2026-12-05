@@ -116,14 +116,31 @@ func (a *App) GetLevels() []bot.Level {
 	return bot.Levels
 }
 
-// NewGame empieza una partida. color: "w", "b" o "random"; level: 1–10.
-// Si el jugador lleva negras, el frontend debe llamar a BotMove después.
+// NewGame empieza una partida contra el bot desde la posición inicial.
+// color: "w", "b" o "random"; level: 1–10.
 func (a *App) NewGame(color string, level int) (gameplay.State, error) {
+	return a.NewGameWith(gameplay.Options{Mode: gameplay.ModeBot, Color: color, Level: level})
+}
+
+// NewGameWith empieza una partida contra el bot o entre dos personas,
+// opcionalmente desde una posición personalizada. Si le toca al bot, el
+// frontend debe llamar a BotMove después.
+func (a *App) NewGameWith(o gameplay.Options) (gameplay.State, error) {
+	s, err := gameplay.NewSessionWith(o)
+	if err != nil {
+		return gameplay.State{}, err
+	}
+	if s.Human() {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.session = s
+		a.savedID = 0
+		return a.state(), nil
+	}
 	eng, err := a.getEngine()
 	if err != nil {
 		return gameplay.State{}, err
 	}
-	s := gameplay.NewSession(color, level)
 	lv := s.Level()
 	if err := eng.NewGame(); err != nil {
 		a.resetEngine()
@@ -258,11 +275,19 @@ func (a *App) saveIfOver() {
 		return
 	}
 	st := a.session.State()
+	name, kind, level := fmt.Sprintf("Contra Stockfish nivel %d", st.Level), "bot", st.Level
+	if st.Mode == gameplay.ModeHuman {
+		name, kind, level = "Dos jugadores", "human", 0
+	}
+	if st.StartFEN != "" {
+		name += " · posición personalizada"
+	}
 	id, err := storage.SaveGame(a.db, storage.NewGame{
-		Name:          fmt.Sprintf("Contra Stockfish nivel %d", st.Level),
-		PlayerName:    "Jugador",
+		Name:          name,
+		PlayerName:    a.session.PlayerName(),
 		PlayerColor:   st.PlayerColor,
-		Level:         st.Level,
+		Kind:          kind,
+		Level:         level,
 		Result:        st.Result,
 		Reason:        st.Reason,
 		PlyCount:      len(st.History),

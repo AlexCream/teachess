@@ -88,3 +88,9 @@ func TestPickAndRating(t *testing.T) {
 		t.Errorf("rating tras perder: %d", r)
 	}
 }
+
+func TestDescribeNeverNil(t *testing.T) {
+	if got := Describe(nil); got == nil {
+		t.Fatal("Describe(nil) debe devolver una lista vacía, no nil")
+	}
+}

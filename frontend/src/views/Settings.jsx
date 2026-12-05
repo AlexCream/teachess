@@ -1,6 +1,7 @@
 // Settings.jsx — preferencias: sonido y tablero.
 import { BOARD_THEMES, setSetting, useSettings } from "../utils/settings";
 import { play } from "../utils/sound";
+import { SCREEN_MODES, setScreenMode } from "../utils/screen";
 
 function Settings() {
   const s = useSettings();
@@ -60,6 +61,27 @@ function Settings() {
             ))}
           </div>
         </div>
+        <div className="setting-row">
+          <span>
+            Vista
+            <span className="setting-help">En 3D el tablero se inclina y las piezas se ponen de pie, como en una mesa.</span>
+          </span>
+          <div className="segmented compact" role="radiogroup" aria-label="Vista del tablero">
+            {[[false, "2D", "Plana"], [true, "3D", "Inclinada"]].map(([v, label, help]) => (
+              <button
+                key={label}
+                role="radio"
+                aria-checked={s.view3d === v}
+                className={s.view3d === v ? "selected" : ""}
+                onClick={() => setSetting("view3d", v)}
+                title={help}
+              >
+                <strong>{label}</strong>
+                <span className="small muted">{help}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="setting-row">
           <span>Coordenadas (a–h, 1–8)</span>
           <input type="checkbox" className="switch" checked={s.coords} onChange={(e) => setSetting("coords", e.target.checked)} />
@@ -74,9 +96,34 @@ function Settings() {
       </section>
 
       <section className="card settings-group">
+        <h2>Pantalla</h2>
+        <div className="setting-row">
+          <span>
+            Modo
+            <span className="setting-help">Se recuerda al volver a abrir Teachess. <kbd>F11</kbd> cambia a pantalla completa y <kbd>Esc</kbd> sale.</span>
+          </span>
+          <div className="segmented screen-modes" role="radiogroup" aria-label="Modo de pantalla">
+            {SCREEN_MODES.map((m) => (
+              <button
+                key={m.value}
+                role="radio"
+                aria-checked={s.screenMode === m.value}
+                className={s.screenMode === m.value ? "selected" : ""}
+                onClick={() => setScreenMode(m.value)}
+              >
+                <strong>{m.label}</strong>
+                <span className="small muted">{m.help}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="card settings-group">
         <h2>Atajos de teclado</h2>
         <dl className="shortcuts">
-          <dt><kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>6</kbd></dt><dd>Cambiar de sección</dd>
+          <dt><kbd>Ctrl</kbd> + <kbd>1</kbd>…<kbd>7</kbd></dt><dd>Cambiar de sección</dd>
+          <dt><kbd>F11</kbd> / <kbd>Esc</kbd></dt><dd>Entrar o salir de pantalla completa</dd>
           <dt><kbd>H</kbd></dt><dd>Pista (en partida y puzzles)</dd>
           <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Deshacer jugada</dd>
           <dt><kbd>N</kbd> o <kbd>Intro</kbd></dt><dd>Siguiente puzzle</dd>

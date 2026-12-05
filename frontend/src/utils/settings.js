@@ -6,6 +6,7 @@ const KEY = "teachess.settings";
 const EVENT = "teachess:settings";
 
 export const BOARD_THEMES = {
+  indigo: { name: "Índigo", light: "#eef0ff", dark: "#8b93e6" },
   verde: { name: "Verde", light: "#ebecd0", dark: "#739552" },
   madera: { name: "Madera", light: "#f0d9b5", dark: "#b58863" },
   azul: { name: "Azul", light: "#dee3e6", dark: "#8ca2ad" },
@@ -15,9 +16,12 @@ export const BOARD_THEMES = {
 export const DEFAULTS = {
   sound: true,
   volume: 0.7,
-  boardTheme: "verde",
+  boardTheme: "indigo",
   coords: true,
+  view3d: false,
+  screenMode: "window",
   animations: true,
+  playerName: "",
 };
 
 export function getSettings() {

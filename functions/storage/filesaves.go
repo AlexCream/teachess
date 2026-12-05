@@ -13,12 +13,14 @@ type GameSummary struct {
 	Name        string `json:"name"`
 	PlayerName  string `json:"playerName"`
 	PlayerColor string `json:"playerColor"`
+	Kind        string `json:"kind"` // "bot", "human" (dos jugadores) o "import"
 	Level       int    `json:"level"`
 	Result      string `json:"result"`
 	Reason      string `json:"reason"`
 	PlyCount    int    `json:"plyCount"`
 	Analyzed    bool   `json:"analyzed"`
 	CreatedAt   string `json:"createdAt"`
+	FinalFEN    string `json:"finalFen"` // posición final, para la miniatura
 }
 
 // GameRecord es una partida completa.
@@ -32,6 +34,7 @@ type GameRecord struct {
 // NewGame son los datos para guardar una partida terminada.
 type NewGame struct {
 	Name, PlayerName, PlayerColor string
+	Kind                          string // "" = "bot"
 	Level                         int
 	Result, Reason                string
 	PlyCount                      int
@@ -43,10 +46,13 @@ var ErrNotFound = errors.New("partida no encontrada")
 
 // SaveGame guarda una partida y devuelve su id.
 func SaveGame(db *sql.DB, g NewGame) (int64, error) {
+	if g.Kind == "" {
+		g.Kind = "bot"
+	}
 	res, err := db.Exec(
-		`INSERT INTO games (name, player_name, player_color, level, result, reason, ply_count, final_position, pgn)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		g.Name, g.PlayerName, g.PlayerColor, g.Level, g.Result, g.Reason, g.PlyCount, g.FinalPosition, g.PGN,
+		`INSERT INTO games (name, player_name, player_color, kind, level, result, reason, ply_count, final_position, pgn)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		g.Name, g.PlayerName, g.PlayerColor, g.Kind, g.Level, g.Result, g.Reason, g.PlyCount, g.FinalPosition, g.PGN,
 	)
 	if err != nil {
 		return 0, err
@@ -54,12 +60,12 @@ func SaveGame(db *sql.DB, g NewGame) (int64, error) {
 	return res.LastInsertId()
 }
 
-const summaryCols = `id, name, COALESCE(player_name, ''), player_color, level, COALESCE(result, ''),
-	reason, ply_count, analysis IS NOT NULL, created_at`
+const summaryCols = `id, name, COALESCE(player_name, ''), player_color, kind, level, COALESCE(result, ''),
+	reason, ply_count, analysis IS NOT NULL, created_at, COALESCE(final_position, '')`
 
 func scanSummary(sc interface{ Scan(...any) error }, g *GameSummary) error {
-	return sc.Scan(&g.ID, &g.Name, &g.PlayerName, &g.PlayerColor, &g.Level, &g.Result,
-		&g.Reason, &g.PlyCount, &g.Analyzed, &g.CreatedAt)
+	return sc.Scan(&g.ID, &g.Name, &g.PlayerName, &g.PlayerColor, &g.Kind, &g.Level, &g.Result,
+		&g.Reason, &g.PlyCount, &g.Analyzed, &g.CreatedAt, &g.FinalFEN)
 }
 
 // ListGames devuelve las partidas, de la más reciente a la más antigua.
@@ -94,8 +100,8 @@ func GetGame(db *sql.DB, id int64) (GameRecord, error) {
 	var g GameRecord
 	var analysis sql.NullString
 	row := db.QueryRow(`SELECT `+summaryCols+`, COALESCE(final_position, ''), pgn, analysis FROM games WHERE id = ?`, id)
-	err := row.Scan(&g.ID, &g.Name, &g.PlayerName, &g.PlayerColor, &g.Level, &g.Result,
-		&g.Reason, &g.PlyCount, &g.Analyzed, &g.CreatedAt, &g.FinalPosition, &g.PGN, &analysis)
+	err := row.Scan(&g.ID, &g.Name, &g.PlayerName, &g.PlayerColor, &g.Kind, &g.Level, &g.Result,
+		&g.Reason, &g.PlyCount, &g.Analyzed, &g.CreatedAt, &g.FinalFEN, &g.FinalPosition, &g.PGN, &analysis)
 	if errors.Is(err, sql.ErrNoRows) {
 		return g, ErrNotFound
 	}

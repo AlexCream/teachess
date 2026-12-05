@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import GameBoard from "../assets/components/GameBoard";
 import EvalGraph from "../assets/components/EvalGraph";
 import CoachText from "../assets/components/CoachText";
+import Icon from "../assets/components/Icon";
 import { AnalyzeGame, CancelAnalysis, GetGame } from "../../wailsjs/go/main/App";
 import { EventsOn } from "../../wailsjs/runtime/runtime";
 import { CLASS_ORDER, MOVE_CLASSES, errorText, figurine, formatDate, outcomeFor, scrollIntoList } from "../utils/chess";
@@ -83,7 +84,7 @@ function ReviewGame({ gameId, onOpenList }) {
       <div className="page">
         <h1 className="page-title">Revisar</h1>
         <div className="card empty-state">
-          <p className="empty-icon" aria-hidden="true">🔍</p>
+          <p className="empty-icon" aria-hidden="true"><Icon name="search" size={56} /></p>
           <h2>Elige una partida para revisarla</h2>
           <p className="muted">Stockfish analiza cada jugada y el maestro te explica tus errores y aciertos.</p>
           <button className="primary large" onClick={onOpenList}>Ver mis partidas</button>
@@ -100,7 +101,8 @@ function ReviewGame({ gameId, onOpenList }) {
   const am = mv && analysis ? analysis.moves[current] : null;
   const fen = mv ? mv.fen : game.startFen;
   const orientation = game.playerColor === "b" ? "black" : "white";
-  const outcome = outcomeFor(game.result, game.playerColor);
+  const outcome = outcomeFor(game.result, game.playerColor, game.kind);
+  const mine = !game.kind || game.kind === "bot";
   const evalNow = analysis ? analysis.evals[current + 1] : null;
 
   const moveColor = am ? MOVE_CLASSES[am.class].color + "88" : null;
@@ -146,22 +148,22 @@ function ReviewGame({ gameId, onOpenList }) {
           arrows={arrows}
         />
         <div className="nav" role="toolbar" aria-label="Recorrer la partida">
-          <button onClick={() => setCurrent(-1)} disabled={current < 0} title="Inicio (Inicio)" aria-label="Ir al inicio">⏮</button>
-          <button onClick={() => setCurrent((c) => Math.max(-1, c - 1))} disabled={current < 0} title="Anterior (←)" aria-label="Jugada anterior">◀</button>
+          <button onClick={() => setCurrent(-1)} disabled={current < 0} title="Inicio (Inicio)" aria-label="Ir al inicio"><Icon name="first" /></button>
+          <button onClick={() => setCurrent((c) => Math.max(-1, c - 1))} disabled={current < 0} title="Anterior (←)" aria-label="Jugada anterior"><Icon name="prev" /></button>
           <span className="nav-pos muted small">{current + 1} / {moves.length}</span>
-          <button onClick={() => setCurrent((c) => Math.min(last, c + 1))} disabled={current >= last} title="Siguiente (→)" aria-label="Jugada siguiente">▶</button>
-          <button onClick={() => setCurrent(last)} disabled={current >= last} title="Final (Fin)" aria-label="Ir al final">⏭</button>
+          <button onClick={() => setCurrent((c) => Math.min(last, c + 1))} disabled={current >= last} title="Siguiente (→)" aria-label="Jugada siguiente"><Icon name="next" /></button>
+          <button onClick={() => setCurrent(last)} disabled={current >= last} title="Final (Fin)" aria-label="Ir al final"><Icon name="last" /></button>
         </div>
       </div>
 
       <aside className="side-panel">
         <section className="card info">
           <p className="level">
-            {formatDate(game.createdAt)} · {game.level ? `Stockfish nivel ${game.level}` : game.name} · Jugaste con{" "}
-            {game.playerColor === "b" ? "negras" : "blancas"}
+            {formatDate(game.createdAt)} · {game.level ? `Stockfish nivel ${game.level}` : game.name}
+            {mine && <> · Jugaste con {game.playerColor === "b" ? "negras" : "blancas"}</>}
           </p>
           {game.opening && (
-            <p className="opening" title={game.opening.nameEn}>📖 {game.opening.eco} · {game.opening.name}</p>
+            <p className="opening" title={game.opening.nameEn}><Icon name="book" size={16} /> {game.opening.eco} · {game.opening.name}</p>
           )}
           <p className="status">
             <span className={`badge ${outcome.kind}`}>{outcome.text}</span> {game.reason} ({game.result})
@@ -182,7 +184,7 @@ function ReviewGame({ gameId, onOpenList }) {
           {analysis && (
             <>
               <EvalGraph evals={analysis.evals} moves={analysis.moves} current={current} onSelect={setCurrent} />
-              <Summary analysis={analysis} playerColor={game.playerColor} />
+              <Summary analysis={analysis} playerColor={mine ? game.playerColor : ""} />
             </>
           )}
         </section>

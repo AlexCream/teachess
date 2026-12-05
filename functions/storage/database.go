@@ -53,6 +53,14 @@ var migrations = []string{
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);
 	CREATE INDEX idx_puzzle_attempts_puzzle ON puzzle_attempts(puzzle_id);`,
+	// 4: tipo de partida (bot, dos jugadores o importada) y tableros personalizados
+	`ALTER TABLE games ADD COLUMN kind TEXT NOT NULL DEFAULT 'bot';
+	CREATE TABLE boards (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		fen TEXT NOT NULL,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);`,
 }
 
 // InitDB abre (o crea) la base de datos y aplica las migraciones pendientes.
