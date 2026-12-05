@@ -279,7 +279,7 @@ function LessonView({ lesson, number, total, active, next, solved, onSolved, onD
   // Pregunta con varias respuestas.
   function handleChoice(i) {
     if (status === "done" || wrongOptions.includes(i)) return;
-    if (i === task.answer) {
+    if (i === (task.answer ?? 0)) {
       solve();
       return;
     }
@@ -417,11 +417,14 @@ function LessonView({ lesson, number, total, active, next, solved, onSolved, onD
     if (wrongSquare) squareMarks[wrongSquare] = { backgroundColor: "rgba(235, 87, 87, 0.6)" };
   }
 
-  let taskStatus = task?.prompt;
-  if (status === "wrong") taskStatus = kind === "choice" ? "No es esa respuesta. Prueba otra." : kind === "squares" ? "Esa casilla no es. Sigue buscando." : "No es esa. Inténtalo otra vez.";
-  if (kind === "squares" && status === "idle" && found.length > 0) taskStatus = `¡Bien! Llevas ${found.length} de ${task.squares.length}.`;
-  if (status === "busy") taskStatus = "¡Bien! El rival responde…";
-  if (!kind && status === "idle" && moveIdx > 0) taskStatus = "¡Bien! Sigue: ¿cuál es la siguiente?";
+  // El enunciado siempre se ve; los avisos (fallo, progreso, acierto) van
+  // aparte, debajo, para no tener que recordar qué se pedía.
+  let feedback = null; // { tone: "wrong" | "progress" | "success", text }
+  if (status === "done") feedback = { tone: "success", text: task.success };
+  else if (status === "wrong") feedback = { tone: "wrong", text: kind === "choice" ? "No es esa respuesta. Prueba otra." : kind === "squares" ? "Esa casilla no es. Inténtalo de nuevo." : "No es esa jugada. Inténtalo de nuevo." };
+  else if (status === "busy") feedback = { tone: "progress", text: "¡Bien! El rival responde…" };
+  else if (kind === "squares" && found.length > 0) feedback = { tone: "progress", text: `¡Bien! Llevas ${found.length} de ${task.squares.length}.` };
+  else if (!kind && moveIdx > 0) feedback = { tone: "progress", text: "¡Bien! Sigue: ¿cuál es la siguiente?" };
 
   return (
     <div className="game-layout">
@@ -471,15 +474,19 @@ function LessonView({ lesson, number, total, active, next, solved, onSolved, onD
         {task && (
           <section className={`card task ${status}`}>
             <p className="task-label small">{alreadySolved && !solvedNow ? "Ejercicio ✓ (ya resuelto)" : "Ejercicio"}</p>
-            {solvedNow ? (
-              <p className="task-status success" role="status">✓ {task.success}</p>
-            ) : (
-              <p className="task-status" role="status"><CoachText text={taskStatus} /></p>
-            )}
+            <p className="task-prompt"><CoachText text={task.prompt} /></p>
+            <p className={`task-feedback ${feedback?.tone ?? ""}`} role="status" aria-live="polite">
+              {feedback && (
+                <>
+                  <Icon name={feedback.tone === "wrong" ? "close" : "check"} size={18} />
+                  <span><CoachText text={feedback.text} /></span>
+                </>
+              )}
+            </p>
             {kind === "choice" && (
               <div className="choices" role="group" aria-label="Respuestas">
                 {task.options.map((o, i) => {
-                  const state = solvedNow && i === task.answer ? "right" : wrongOptions.includes(i) ? "wrong" : "";
+                  const state = solvedNow && i === (task.answer ?? 0) ? "right" : wrongOptions.includes(i) ? "wrong" : "";
                   return (
                     <button key={i} className={`choice ${state}`} onClick={() => handleChoice(i)} disabled={solvedNow || wrongOptions.includes(i)}>
                       <span className="choice-letter">{"ABCD"[i]}</span>

@@ -299,7 +299,7 @@ export namespace lessons {
 	    success: string;
 	    squares?: string[];
 	    options?: string[];
-	    answer?: number;
+	    answer: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Task(source);

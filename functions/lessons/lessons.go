@@ -54,7 +54,7 @@ type Task struct {
 	Success string   `json:"success"`
 	Squares []string `json:"squares,omitempty"`
 	Options []string `json:"options,omitempty"`
-	Answer  int      `json:"answer,omitempty"`
+	Answer  int      `json:"answer"` // sin omitempty: 0 es una respuesta válida
 }
 
 var (

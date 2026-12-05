@@ -1,6 +1,7 @@
 package lessons
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -134,5 +135,28 @@ func TestPlayDetails(t *testing.T) {
 	b, _ = Describe("k7/8/1Q6/8/8/8/8/7K b - - 0 1")
 	if !b.Stalemate {
 		t.Fatalf("ahogado: %+v", b)
+	}
+}
+
+// La respuesta 0 (la primera opción) tiene que llegar al frontend: con
+// omitempty desaparecía y ninguna respuesta se daba por buena.
+func TestChoiceAnswerZeroIsSent(t *testing.T) {
+	list, err := All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range list {
+		for _, st := range l.Steps {
+			if st.Task == nil || st.Task.Kind != "choice" {
+				continue
+			}
+			b, err := json.Marshal(st.Task)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(b), `"answer":`) {
+				t.Errorf("%s/%s: la respuesta no se envía: %s", l.ID, st.Title, b)
+			}
+		}
 	}
 }

@@ -188,12 +188,13 @@ function Puzzles({ active }) {
   }, [active, mode]);
 
   const side = view?.playerColor === "b" ? "negras" : "blancas";
-  let status = "Cargando puzzle…";
+  // La instrucción no cambia; el aviso de fallo o acierto va debajo.
+  const status = view ? `Juegas con ${side}: encuentra la mejor jugada.` : "Cargando puzzle…";
+  let note = null; // { tone, text }
   if (view && !view.done) {
-    if (display && !display.wrong) status = "El rival mueve…";
-    else if (feedback?.kind === "correct") status = busy ? "¡Bien! El rival responde…" : "¡Bien! Sigue: ¿cuál es la siguiente?";
-    else if (feedback?.kind === "wrong") status = "No es esa. Inténtalo otra vez.";
-    else status = `Juegas con ${side}: encuentra la mejor jugada.`;
+    if (feedback?.kind === "wrong") note = { tone: "wrong", text: "No es esa jugada. Inténtalo de nuevo." };
+    else if (display && !display.wrong) note = { tone: "progress", text: "El rival mueve…" };
+    else if (feedback?.kind === "correct") note = { tone: "progress", text: busy ? "¡Bien! El rival responde…" : "¡Bien! Sigue: ¿cuál es la siguiente?" };
   }
 
   return (
@@ -256,10 +257,20 @@ function Puzzles({ active }) {
           {view && <p className="level">Puzzle {view.id} · dificultad {view.done || view.replay ? view.rating : "?"}</p>}
           {view?.replay && !view.done && <p className="replay-note small"><Icon name="refresh" size={14} /> Repetición: no cuenta para el rating.</p>}
           {!view?.done && (
-            <p className={`status ${feedback?.kind === "wrong" ? "loss" : feedback?.kind === "correct" ? "win" : "turn"}`} role="status">
-              {view && <span className={`turn-dot ${view.playerColor === "b" ? "black" : "white"}`} aria-hidden="true" />}
-              {status}
-            </p>
+            <>
+              <p className="status turn">
+                {view && <span className={`turn-dot ${view.playerColor === "b" ? "black" : "white"}`} aria-hidden="true" />}
+                {status}
+              </p>
+              <p className={`task-feedback ${note?.tone ?? ""}`} role="status" aria-live="polite">
+                {note && (
+                  <>
+                    <Icon name={note.tone === "wrong" ? "close" : "check"} size={18} />
+                    <span>{note.text}</span>
+                  </>
+                )}
+              </p>
+            </>
           )}
           {error && <p className="error">{error}</p>}
 
