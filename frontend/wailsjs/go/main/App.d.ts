@@ -3,6 +3,7 @@
 import {analisis} from '../models';
 import {gameplay} from '../models';
 import {main} from '../models';
+import {lessons} from '../models';
 import {bot} from '../models';
 import {storage} from '../models';
 import {puzzles} from '../models';
@@ -25,6 +26,8 @@ export function GetGame(arg1:number):Promise<main.GameView>;
 
 export function GetInsight():Promise<main.Insight>;
 
+export function GetLessons():Promise<Array<lessons.Lesson>>;
+
 export function GetLevels():Promise<Array<bot.Level>>;
 
 export function GetPuzzleStats():Promise<storage.PuzzleStats>;
@@ -35,7 +38,13 @@ export function GetState():Promise<gameplay.State>;
 
 export function Hint():Promise<main.Insight>;
 
+export function LessonBoard(arg1:string):Promise<lessons.Board>;
+
+export function LessonPlay(arg1:string,arg2:string):Promise<lessons.Board>;
+
 export function ListGames():Promise<Array<storage.GameSummary>>;
+
+export function ListPuzzles(arg1:main.PuzzleFilter):Promise<main.PuzzlePage>;
 
 export function NewGame(arg1:string,arg2:number):Promise<gameplay.State>;
 
@@ -52,5 +61,7 @@ export function PuzzleReply():Promise<main.PuzzleView>;
 export function PuzzleSolution():Promise<main.PuzzleView>;
 
 export function Resign():Promise<gameplay.State>;
+
+export function StartPuzzle(arg1:string):Promise<main.PuzzleView>;
 
 export function Undo():Promise<gameplay.State>;

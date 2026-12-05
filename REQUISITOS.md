@@ -17,8 +17,9 @@ App de escritorio para aprender ajedrez: jugar contra Stockfish y tener un "maes
 - Explicar por qué una jugada fue mala
 - ~~Explicar por qué una jugada es buena~~ ✔ (reglas posicionales: desarrollo, centro, enroque, amenazas, defensa, columnas, peón pasado; y la idea que sigue según Stockfish)
 - ~~Nombre de la apertura~~ ✔ (lista de Lichess, CC0, traducida al español; "Jugada de teoría")
-- ~~Puzzles~~ ✔ (5.578 de Lichess, rating propio, por temas, el maestro explica los fallos)
-- Más adelante: lecciones, aperturas
+- ~~Puzzles~~ ✔ (5.578 de Lichess, rating propio, por temas, el maestro explica los fallos; galería con filtros y repetir puzzles sin que cuente para el rating)
+- ~~Lecciones de teoría~~ ✔ (11 lecciones con ejercicios: fundamentos, táctica, aperturas y finales; en `functions/lessons/data/lessons.json`)
+- Más adelante: más lecciones, repertorio de aperturas
 
 **Partidas**
 - Guardar partidas
@@ -57,7 +58,7 @@ App de escritorio para aprender ajedrez: jugar contra Stockfish y tener un "maes
 2. ~~Guardar y revisar partidas~~ ✔
 3. ~~Maestro básico (pistas, calificar jugadas)~~ ✔ (explicaciones por reglas, sin IA)
 4. Empaquetar y publicar
-5. Lo demás — empezado: puzzles ✔
+5. Lo demás — empezado: puzzles ✔, lecciones ✔, sonidos y ajustes ✔
 
 ## Dudas
 

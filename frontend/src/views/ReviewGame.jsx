@@ -1,6 +1,6 @@
 // ReviewGame.jsx — recorrer una partida guardada y ver el análisis de Stockfish.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Chessboard } from "react-chessboard";
+import GameBoard from "../assets/components/GameBoard";
 import EvalGraph from "../assets/components/EvalGraph";
 import CoachText from "../assets/components/CoachText";
 import { AnalyzeGame, CancelAnalysis, GetGame } from "../../wailsjs/go/main/App";
@@ -80,13 +80,19 @@ function ReviewGame({ gameId, onOpenList }) {
 
   if (!gameId) {
     return (
-      <p className="muted">
-        Elige una partida en <button className="link" onClick={onOpenList}>Partidas Guardadas</button> para revisarla.
-      </p>
+      <div className="page">
+        <h1 className="page-title">Revisar</h1>
+        <div className="card empty-state">
+          <p className="empty-icon" aria-hidden="true">🔍</p>
+          <h2>Elige una partida para revisarla</h2>
+          <p className="muted">Stockfish analiza cada jugada y el maestro te explica tus errores y aciertos.</p>
+          <button className="primary large" onClick={onOpenList}>Ver mis partidas</button>
+        </div>
+      </div>
     );
   }
-  if (error && !game) return <p className="error">{error}</p>;
-  if (!game) return <p className="muted">Cargando…</p>;
+  if (error && !game) return <div className="page"><p className="alert">{error}</p></div>;
+  if (!game) return <div className="page"><p className="muted">Cargando…</p></div>;
 
   const moves = game.moves;
   const last = moves.length - 1;
@@ -97,12 +103,7 @@ function ReviewGame({ gameId, onOpenList }) {
   const outcome = outcomeFor(game.result, game.playerColor);
   const evalNow = analysis ? analysis.evals[current + 1] : null;
 
-  const squareStyles = {};
-  if (mv) {
-    const color = am ? MOVE_CLASSES[am.class].color + "88" : "rgba(255, 213, 0, 0.4)";
-    squareStyles[mv.uci.slice(0, 2)] = { backgroundColor: color };
-    squareStyles[mv.uci.slice(2, 4)] = { backgroundColor: color };
-  }
+  const moveColor = am ? MOVE_CLASSES[am.class].color + "88" : null;
   // Flecha verde: la mejor jugada que había en esa posición (si no se jugó).
   const arrows = [];
   if (am && am.bestUci && am.bestUci !== am.uci && am.bestUci !== "(none)") {
@@ -133,30 +134,28 @@ function ReviewGame({ gameId, onOpenList }) {
   return (
     <div className="game-layout">
       <div className="review-board">
-        <div className="board-wrap">
-          <Chessboard
-            options={{
-              id: "review-board",
-              position: fen,
-              boardOrientation: orientation,
-              allowDragging: false,
-              squareStyles,
-              arrows,
-              showNotation: true,
-              animationDurationInMs: 150,
-            }}
-          />
-        </div>
-        <div className="nav">
-          <button onClick={() => setCurrent(-1)} title="Inicio (Inicio)">⏮</button>
-          <button onClick={() => setCurrent((c) => Math.max(-1, c - 1))} title="Anterior (←)">◀</button>
-          <button onClick={() => setCurrent((c) => Math.min(last, c + 1))} title="Siguiente (→)">▶</button>
-          <button onClick={() => setCurrent(last)} title="Final (Fin)">⏭</button>
+        <GameBoard
+          boardId="review-board"
+          fen={fen}
+          orientation={orientation}
+          lastMove={mv ? mv.uci : ""}
+          lastMoveColor={moveColor}
+          inCheck={!!mv?.san?.match(/[+#]$/)}
+          turn={fen.split(" ")[1]}
+          interactive={false}
+          arrows={arrows}
+        />
+        <div className="nav" role="toolbar" aria-label="Recorrer la partida">
+          <button onClick={() => setCurrent(-1)} disabled={current < 0} title="Inicio (Inicio)" aria-label="Ir al inicio">⏮</button>
+          <button onClick={() => setCurrent((c) => Math.max(-1, c - 1))} disabled={current < 0} title="Anterior (←)" aria-label="Jugada anterior">◀</button>
+          <span className="nav-pos muted small">{current + 1} / {moves.length}</span>
+          <button onClick={() => setCurrent((c) => Math.min(last, c + 1))} disabled={current >= last} title="Siguiente (→)" aria-label="Jugada siguiente">▶</button>
+          <button onClick={() => setCurrent(last)} disabled={current >= last} title="Final (Fin)" aria-label="Ir al final">⏭</button>
         </div>
       </div>
 
       <aside className="side-panel">
-        <section className="info">
+        <section className="card info">
           <p className="level">
             {formatDate(game.createdAt)} · {game.level ? `Stockfish nivel ${game.level}` : game.name} · Jugaste con{" "}
             {game.playerColor === "b" ? "negras" : "blancas"}
@@ -188,7 +187,7 @@ function ReviewGame({ gameId, onOpenList }) {
           )}
         </section>
 
-        <section className="comment">
+        <section className="card comment">
           {!mv && <p className="muted">Posición inicial. Usa ← → para recorrer la partida.</p>}
           {mv && (
             <>
@@ -220,7 +219,7 @@ function ReviewGame({ gameId, onOpenList }) {
           )}
         </section>
 
-        <section>
+        <section className="card">
           <ol className="moves review" ref={listRef}>
             {pairs.map((i) => (
               <li key={i}>

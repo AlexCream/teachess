@@ -38,6 +38,10 @@ export function GetInsight() {
   return window['go']['main']['App']['GetInsight']();
 }
 
+export function GetLessons() {
+  return window['go']['main']['App']['GetLessons']();
+}
+
 export function GetLevels() {
   return window['go']['main']['App']['GetLevels']();
 }
@@ -58,8 +62,20 @@ export function Hint() {
   return window['go']['main']['App']['Hint']();
 }
 
+export function LessonBoard(arg1) {
+  return window['go']['main']['App']['LessonBoard'](arg1);
+}
+
+export function LessonPlay(arg1, arg2) {
+  return window['go']['main']['App']['LessonPlay'](arg1, arg2);
+}
+
 export function ListGames() {
   return window['go']['main']['App']['ListGames']();
+}
+
+export function ListPuzzles(arg1) {
+  return window['go']['main']['App']['ListPuzzles'](arg1);
 }
 
 export function NewGame(arg1, arg2) {
@@ -92,6 +108,10 @@ export function PuzzleSolution() {
 
 export function Resign() {
   return window['go']['main']['App']['Resign']();
+}
+
+export function StartPuzzle(arg1) {
+  return window['go']['main']['App']['StartPuzzle'](arg1);
 }
 
 export function Undo() {

@@ -84,3 +84,57 @@ func RecentPuzzleIDs(db *sql.DB, limit int) (map[string]bool, error) {
 	}
 	return out, rows.Err()
 }
+
+// PuzzleRecord resume los intentos de un puzzle.
+type PuzzleRecord struct {
+	Attempts int    // veces terminado
+	Status   string // del último intento: solved (limpio), hinted (con pistas) o failed
+	Best     string // el mejor resultado de todos los intentos
+	LastID   int64  // para ordenar por recientes
+	LastAt   string // fecha del último intento (UTC)
+}
+
+func attemptStatus(solved bool, hints int) string {
+	switch {
+	case solved && hints == 0:
+		return "solved"
+	case solved:
+		return "hinted"
+	}
+	return "failed"
+}
+
+// PuzzleHistory devuelve el historial de cada puzzle intentado.
+func PuzzleHistory(db *sql.DB) (map[string]PuzzleRecord, error) {
+	rows, err := db.Query(`
+		SELECT a.puzzle_id, c.n, a.solved, a.hints, a.id, a.created_at, c.clean, c.hinted
+		FROM puzzle_attempts a
+		JOIN (SELECT puzzle_id, COUNT(*) n, MAX(id) mid,
+		             SUM(solved = 1 AND hints = 0) clean, SUM(solved = 1 AND hints > 0) hinted
+		      FROM puzzle_attempts GROUP BY puzzle_id) c ON a.id = c.mid`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]PuzzleRecord{}
+	for rows.Next() {
+		var id string
+		var r PuzzleRecord
+		var solved bool
+		var hints, clean, hinted int
+		if err := rows.Scan(&id, &r.Attempts, &solved, &hints, &r.LastID, &r.LastAt, &clean, &hinted); err != nil {
+			return nil, err
+		}
+		r.Status = attemptStatus(solved, hints)
+		switch {
+		case clean > 0:
+			r.Best = "solved"
+		case hinted > 0:
+			r.Best = "hinted"
+		default:
+			r.Best = "failed"
+		}
+		out[id] = r
+	}
+	return out, rows.Err()
+}

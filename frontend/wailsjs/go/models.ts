@@ -238,6 +238,136 @@ export namespace gameplay {
 
 }
 
+export namespace lessons {
+	
+	export class Board {
+	    fen: string;
+	    turn: string;
+	    legalMoves: string[];
+	    inCheck: boolean;
+	    checkmate: boolean;
+	    stalemate: boolean;
+	    lastMove: string;
+	    san: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Board(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.fen = source["fen"];
+	        this.turn = source["turn"];
+	        this.legalMoves = source["legalMoves"];
+	        this.inCheck = source["inCheck"];
+	        this.checkmate = source["checkmate"];
+	        this.stalemate = source["stalemate"];
+	        this.lastMove = source["lastMove"];
+	        this.san = source["san"];
+	    }
+	}
+	export class Task {
+	    prompt: string;
+	    moves?: string[];
+	    goal?: string;
+	    hint: string;
+	    success: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Task(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.prompt = source["prompt"];
+	        this.moves = source["moves"];
+	        this.goal = source["goal"];
+	        this.hint = source["hint"];
+	        this.success = source["success"];
+	    }
+	}
+	export class Step {
+	    title: string;
+	    text: string[];
+	    fen: string;
+	    arrows?: string[][];
+	    highlights?: string[];
+	    task?: Task;
+	
+	    static createFrom(source: any = {}) {
+	        return new Step(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.title = source["title"];
+	        this.text = source["text"];
+	        this.fen = source["fen"];
+	        this.arrows = source["arrows"];
+	        this.highlights = source["highlights"];
+	        this.task = this.convertValues(source["task"], Task);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class Lesson {
+	    id: string;
+	    group: string;
+	    title: string;
+	    summary: string;
+	    steps: Step[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Lesson(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.group = source["group"];
+	        this.title = source["title"];
+	        this.summary = source["summary"];
+	        this.steps = this.convertValues(source["steps"], Step);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+
+}
+
 export namespace main {
 	
 	export class GameView {
@@ -334,6 +464,114 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class PuzzleCard {
+	    id: string;
+	    rating: number;
+	    fen: string;
+	    playerColor: string;
+	    themes: puzzles.Theme[];
+	    status: string;
+	    best: string;
+	    attempts: number;
+	    lastAt: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PuzzleCard(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.rating = source["rating"];
+	        this.fen = source["fen"];
+	        this.playerColor = source["playerColor"];
+	        this.themes = this.convertValues(source["themes"], puzzles.Theme);
+	        this.status = source["status"];
+	        this.best = source["best"];
+	        this.attempts = source["attempts"];
+	        this.lastAt = source["lastAt"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class PuzzleFilter {
+	    theme: string;
+	    status: string;
+	    sort: string;
+	    minRating: number;
+	    maxRating: number;
+	    page: number;
+	    pageSize: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new PuzzleFilter(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.theme = source["theme"];
+	        this.status = source["status"];
+	        this.sort = source["sort"];
+	        this.minRating = source["minRating"];
+	        this.maxRating = source["maxRating"];
+	        this.page = source["page"];
+	        this.pageSize = source["pageSize"];
+	    }
+	}
+	export class PuzzlePage {
+	    items: PuzzleCard[];
+	    total: number;
+	    page: number;
+	    pages: number;
+	    counts: Record<string, number>;
+	
+	    static createFrom(source: any = {}) {
+	        return new PuzzlePage(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.items = this.convertValues(source["items"], PuzzleCard);
+	        this.total = source["total"];
+	        this.page = source["page"];
+	        this.pages = source["pages"];
+	        this.counts = source["counts"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class PuzzleView {
 	    id: string;
 	    rating: number;
@@ -350,6 +588,7 @@ export namespace main {
 	    failed: boolean;
 	    mistakes: number;
 	    hints: number;
+	    replay: boolean;
 	    themes: puzzles.Theme[];
 	    solution: string[];
 	    result: string;
@@ -380,6 +619,7 @@ export namespace main {
 	        this.failed = source["failed"];
 	        this.mistakes = source["mistakes"];
 	        this.hints = source["hints"];
+	        this.replay = source["replay"];
 	        this.themes = this.convertValues(source["themes"], puzzles.Theme);
 	        this.solution = source["solution"];
 	        this.result = source["result"];

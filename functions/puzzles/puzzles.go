@@ -30,13 +30,32 @@ type Puzzle struct {
 var (
 	loadOnce sync.Once
 	all      []Puzzle
+	byID     map[string]int
 	loadErr  error
 )
 
+func load() {
+	all, loadErr = parse(rawCSV)
+	byID = make(map[string]int, len(all))
+	for i, p := range all {
+		byID[p.ID] = i
+	}
+}
+
 // All devuelve todos los puzzles incluidos en la app.
 func All() ([]Puzzle, error) {
-	loadOnce.Do(func() { all, loadErr = parse(rawCSV) })
+	loadOnce.Do(load)
 	return all, loadErr
+}
+
+// ByID busca un puzzle por su id de Lichess.
+func ByID(id string) (Puzzle, bool) {
+	loadOnce.Do(load)
+	i, ok := byID[id]
+	if !ok {
+		return Puzzle{}, false
+	}
+	return all[i], true
 }
 
 func parse(data []byte) ([]Puzzle, error) {

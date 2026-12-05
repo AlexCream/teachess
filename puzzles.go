@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"math/rand"
+	"sort"
 	"strings"
 	"time"
 
@@ -73,6 +74,140 @@ func (a *App) NextPuzzle(theme string) (PuzzleView, error) {
 	a.puzzle = s
 	a.puzzleWrong = nil
 	return PuzzleView{State: s.State(), User: stats}, nil
+}
+
+// StartPuzzle abre un puzzle concreto (desde la galería o para repetirlo).
+// Si ya se había intentado, es una repetición y no cuenta para el rating.
+func (a *App) StartPuzzle(id string) (PuzzleView, error) {
+	p, ok := puzzles.ByID(id)
+	if !ok {
+		return PuzzleView{}, errors.New("no existe ese puzzle")
+	}
+	stats, err := a.GetPuzzleStats()
+	if err != nil {
+		return PuzzleView{}, err
+	}
+	hist, err := storage.PuzzleHistory(a.db)
+	if err != nil {
+		return PuzzleView{}, err
+	}
+	s, err := puzzles.NewSession(p)
+	if err != nil {
+		return PuzzleView{}, err
+	}
+	_, s.Replay = hist[id]
+	a.puzzleMu.Lock()
+	defer a.puzzleMu.Unlock()
+	a.puzzle = s
+	a.puzzleWrong = nil
+	return PuzzleView{State: s.State(), User: stats}, nil
+}
+
+// PuzzleFilter son los filtros de la galería.
+type PuzzleFilter struct {
+	Theme     string `json:"theme"`     // "" = todos
+	Status    string `json:"status"`    // "", new, tried, solved, hinted, failed
+	Sort      string `json:"sort"`      // rating-asc, rating-desc, recent
+	MinRating int    `json:"minRating"` // 0 = sin límite
+	MaxRating int    `json:"maxRating"`
+	Page      int    `json:"page"` // desde 0
+	PageSize  int    `json:"pageSize"`
+}
+
+// PuzzleCard es un puzzle en la galería.
+type PuzzleCard struct {
+	ID          string          `json:"id"`
+	Rating      int             `json:"rating"`
+	FEN         string          `json:"fen"` // lo que ve el jugador
+	PlayerColor string          `json:"playerColor"`
+	Themes      []puzzles.Theme `json:"themes"`
+	Status      string          `json:"status"` // "" si no se ha intentado
+	Best        string          `json:"best"`
+	Attempts    int             `json:"attempts"`
+	LastAt      string          `json:"lastAt"`
+}
+
+// PuzzlePage es una página de la galería.
+type PuzzlePage struct {
+	Items []PuzzleCard `json:"items"`
+	Total int          `json:"total"`
+	Page  int          `json:"page"`
+	Pages int          `json:"pages"`
+	// Recuento por estado con los demás filtros aplicados, para las pestañas.
+	Counts map[string]int `json:"counts"`
+}
+
+// ListPuzzles devuelve una página de la galería de puzzles.
+func (a *App) ListPuzzles(f PuzzleFilter) (PuzzlePage, error) {
+	list, err := puzzles.All()
+	if err != nil {
+		return PuzzlePage{}, err
+	}
+	hist, err := storage.PuzzleHistory(a.db)
+	if err != nil {
+		return PuzzlePage{}, err
+	}
+	if f.PageSize <= 0 || f.PageSize > 100 {
+		f.PageSize = 24
+	}
+
+	counts := map[string]int{"": 0, "new": 0, "tried": 0, "solved": 0, "hinted": 0, "failed": 0}
+	var sel []puzzles.Puzzle
+	for _, p := range list {
+		if !p.HasTheme(f.Theme) || (f.MinRating > 0 && p.Rating < f.MinRating) || (f.MaxRating > 0 && p.Rating > f.MaxRating) {
+			continue
+		}
+		r, tried := hist[p.ID]
+		counts[""]++
+		if tried {
+			counts["tried"]++
+			counts[r.Best]++
+		} else {
+			counts["new"]++
+		}
+		if matchStatus(f.Status, r, tried) {
+			sel = append(sel, p)
+		}
+	}
+
+	switch f.Sort {
+	case "rating-desc":
+		sort.SliceStable(sel, func(i, j int) bool { return sel[i].Rating > sel[j].Rating })
+	case "recent":
+		sort.SliceStable(sel, func(i, j int) bool { return hist[sel[i].ID].LastID > hist[sel[j].ID].LastID })
+	default:
+		sort.SliceStable(sel, func(i, j int) bool { return sel[i].Rating < sel[j].Rating })
+	}
+
+	page := PuzzlePage{Total: len(sel), Counts: counts, Items: []PuzzleCard{}}
+	page.Pages = (len(sel) + f.PageSize - 1) / f.PageSize
+	page.Page = min(max(f.Page, 0), max(page.Pages-1, 0))
+	start := page.Page * f.PageSize
+	for _, p := range sel[start:min(start+f.PageSize, len(sel))] {
+		fen, color, err := p.StartPosition()
+		if err != nil {
+			return PuzzlePage{}, err
+		}
+		r := hist[p.ID]
+		page.Items = append(page.Items, PuzzleCard{
+			ID: p.ID, Rating: p.Rating, FEN: fen, PlayerColor: color,
+			Themes: puzzles.Describe(p.Themes), Status: r.Status, Best: r.Best,
+			Attempts: r.Attempts, LastAt: r.LastAt,
+		})
+	}
+	return page, nil
+}
+
+func matchStatus(status string, r storage.PuzzleRecord, tried bool) bool {
+	switch status {
+	case "":
+		return true
+	case "new":
+		return !tried
+	case "tried":
+		return tried
+	}
+	return tried && r.Best == status
 }
 
 // PuzzleMove intenta una jugada. Si es correcta, el frontend debe llamar a
@@ -159,8 +294,9 @@ func (a *App) finishPuzzle(v PuzzleView) (PuzzleView, error) {
 	}
 	if s.Finish() {
 		solved := !s.Failed()
-		// Resolverlo con pistas no cuenta (ni suma ni resta).
-		rated := !(solved && s.Hints > 0)
+		// Resolverlo con pistas no cuenta (ni suma ni resta), ni repetir
+		// uno ya intentado (se podría memorizar).
+		rated := !(solved && s.Hints > 0) && !s.Replay
 		after := stats.Rating
 		if rated {
 			after = puzzles.NewRating(stats.Rating, s.P.Rating, solved, stats.Played)

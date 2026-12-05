@@ -27,6 +27,7 @@ type Session struct {
 
 	Mistakes     int
 	Hints        int
+	Replay       bool // ya se había intentado: no cuenta para el rating
 	ShownAnswer  bool
 	Done         bool
 	finishedOnce bool
@@ -60,6 +61,22 @@ func (s *Session) apply(uci string) error {
 	s.history = append(s.history, san)
 	s.lastMove = uci
 	return nil
+}
+
+// StartPosition devuelve la posición que ve el jugador (tras la jugada del
+// rival) y su color, sin crear una sesión.
+func (p Puzzle) StartPosition() (fen, color string, err error) {
+	opt, err := chess.FEN(p.FEN)
+	if err != nil {
+		return "", "", err
+	}
+	pos := chess.NewGame(opt).Position()
+	m := gameplay.FindMove(pos, p.Moves[0])
+	if m == nil {
+		return "", "", fmt.Errorf("puzzle %s: jugada ilegal %s", p.ID, p.Moves[0])
+	}
+	after := pos.Update(m)
+	return after.String(), colorCode(after.Turn()), nil
 }
 
 // Position devuelve la posición actual.
@@ -187,6 +204,7 @@ type State struct {
 	Failed      bool     `json:"failed"`
 	Mistakes    int      `json:"mistakes"`
 	Hints       int      `json:"hints"`
+	Replay      bool     `json:"replay"`
 	Themes      []Theme  `json:"themes"`   // solo al terminar
 	Solution    []string `json:"solution"` // solo al terminar, en SAN
 }
@@ -198,7 +216,7 @@ func (s *Session) State() State {
 		ID: s.P.ID, Rating: s.P.Rating, SetupFEN: s.P.FEN, SetupMove: s.P.Moves[0],
 		FEN: pos.String(), Turn: colorCode(pos.Turn()), PlayerColor: colorCode(s.playerColor),
 		LastMove: s.lastMove, History: append([]string(nil), s.history...),
-		Done: s.Done, Failed: s.Failed(), Mistakes: s.Mistakes, Hints: s.Hints,
+		Done: s.Done, Failed: s.Failed(), Mistakes: s.Mistakes, Hints: s.Hints, Replay: s.Replay,
 		LegalMoves: []string{},
 	}
 	if len(s.game.Moves()) > 0 {

@@ -1,18 +1,21 @@
-// App.jsx
-import { useState } from "react";
+// App.jsx — estructura: barra de navegación a la izquierda y la vista activa.
+import { useEffect, useState } from "react";
 import NewGame from "./views/NewGame";
 import SavedGames from "./views/SavedGames";
 import ReviewGame from "./views/ReviewGame";
 import Puzzles from "./views/Puzzles";
 import Settings from "./views/Settings";
+import Learn from "./views/Learn";
 import ErrorBoundary from "./assets/components/ErrorBoundary";
+import Icon from "./assets/components/Icon";
 
 const TABS = [
-  { id: "new-game", label: "Nueva Partida" },
-  { id: "puzzles", label: "Puzzles" },
-  { id: "saved-games", label: "Partidas Guardadas" },
-  { id: "review", label: "Revisar Partida" },
-  { id: "settings", label: "Ajustes" },
+  { id: "new-game", label: "Jugar", icon: "play" },
+  { id: "learn", label: "Aprender", icon: "school" },
+  { id: "puzzles", label: "Puzzles", icon: "puzzle" },
+  { id: "saved-games", label: "Mis partidas", icon: "folder" },
+  { id: "review", label: "Revisar", icon: "search" },
+  { id: "settings", label: "Ajustes", icon: "settings" },
 ];
 
 function App() {
@@ -24,25 +27,51 @@ function App() {
     setActiveTab("review");
   }
 
+  // Ctrl+1…6 cambia de sección.
+  useEffect(() => {
+    function onKey(e) {
+      if (!e.ctrlKey || e.altKey || e.shiftKey) return;
+      const tab = TABS[Number(e.key) - 1];
+      if (tab) {
+        e.preventDefault();
+        setActiveTab(tab.id);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div className="app">
-      <nav className="tabs">
-        {TABS.map((tab) => (
+      <nav className="sidebar" aria-label="Secciones">
+        <div className="brand" aria-hidden="true">
+          <span className="brand-mark">♞</span>
+          <span className="brand-name">Teachess</span>
+        </div>
+        {TABS.map((tab, i) => (
           <button
             key={tab.id}
-            className={activeTab === tab.id ? "tab active" : "tab"}
+            className={activeTab === tab.id ? "nav-item active" : "nav-item"}
+            aria-current={activeTab === tab.id ? "page" : undefined}
+            title={`${tab.label} (Ctrl+${i + 1})`}
             onClick={() => setActiveTab(tab.id)}
           >
-            {tab.label}
+            <Icon name={tab.icon} />
+            <span>{tab.label}</span>
           </button>
         ))}
       </nav>
 
       <main className="content">
-        {/* La partida se mantiene montada para no perderla al cambiar de pestaña. */}
+        {/* La partida y el puzzle se mantienen montados para no perderlos al cambiar de sección. */}
         <div hidden={activeTab !== "new-game"}>
           <ErrorBoundary>
-            <NewGame onReview={review} />
+            <NewGame active={activeTab === "new-game"} onReview={review} />
+          </ErrorBoundary>
+        </div>
+        <div hidden={activeTab !== "learn"}>
+          <ErrorBoundary>
+            <Learn active={activeTab === "learn"} />
           </ErrorBoundary>
         </div>
         <div hidden={activeTab !== "puzzles"}>
@@ -51,7 +80,7 @@ function App() {
           </ErrorBoundary>
         </div>
         <ErrorBoundary key={activeTab}>
-          {activeTab === "saved-games" && <SavedGames onReview={review} />}
+          {activeTab === "saved-games" && <SavedGames onReview={review} onPlay={() => setActiveTab("new-game")} />}
           {activeTab === "review" && <ReviewGame gameId={reviewId} onOpenList={() => setActiveTab("saved-games")} />}
           {activeTab === "settings" && <Settings />}
         </ErrorBoundary>

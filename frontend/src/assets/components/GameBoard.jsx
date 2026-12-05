@@ -1,7 +1,9 @@
 // GameBoard.jsx — dibuja el tablero y detecta jugadas (arrastrar o clic).
 // No conoce las reglas: usa la lista de jugadas legales que manda el backend.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
+import { BOARD_THEMES, useSettings } from "../../utils/settings";
+import { moveSound, play } from "../../utils/sound";
 
 const PROMO_PIECES = [
   { code: "q", name: "Dama" },
@@ -32,8 +34,18 @@ function findKing(fen, color) {
   return null;
 }
 
-function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMoves = [], lastMove = "", inCheck = false, turn = "w", interactive = true, onMove, hintSquare = null, arrows = [], wrongMove = "" }) {
+function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMoves = [], lastMove = "", inCheck = false, turn = "w", interactive = true, onMove, hintSquare = null, arrows = [], wrongMove = "", lastMoveColor = null, highlights = [] }) {
+  const settings = useSettings();
+  const theme = BOARD_THEMES[settings.boardTheme] ?? BOARD_THEMES.verde;
   const [selected, setSelected] = useState(null);
+
+  // Sonido al cambiar la posición, solo si es una jugada hacia delante.
+  const prevFen = useRef(fen);
+  useEffect(() => {
+    const name = moveSound(prevFen.current, fen, wrongMove || lastMove, inCheck);
+    prevFen.current = fen;
+    if (name) play(name);
+  }, [fen]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pendingPromo, setPendingPromo] = useState(null); // { from, to }
 
   // Agrupar jugadas legales por casilla de origen: { e2: ["e3","e4"], ... }
@@ -79,9 +91,12 @@ function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMo
 
   // Estilos de casillas: última jugada, selección, destinos y jaque.
   const squareStyles = {};
+  for (const sq of highlights) {
+    squareStyles[sq] = { boxShadow: "inset 0 0 0 4px rgba(90, 160, 255, 0.9)", backgroundColor: "rgba(90, 160, 255, 0.25)" };
+  }
   if (lastMove) {
-    squareStyles[lastMove.slice(0, 2)] = { backgroundColor: "rgba(255, 213, 0, 0.35)" };
-    squareStyles[lastMove.slice(2, 4)] = { backgroundColor: "rgba(255, 213, 0, 0.45)" };
+    squareStyles[lastMove.slice(0, 2)] = { backgroundColor: lastMoveColor ?? "rgba(255, 213, 0, 0.35)" };
+    squareStyles[lastMove.slice(2, 4)] = { backgroundColor: lastMoveColor ?? "rgba(255, 213, 0, 0.45)" };
   }
   if (wrongMove) {
     squareStyles[wrongMove.slice(0, 2)] = { backgroundColor: "rgba(235, 87, 87, 0.45)" };
@@ -119,8 +134,14 @@ function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMo
     onSquareClick: handleSquareClick,
     squareStyles,
     arrows,
-    showNotation: true,
+    showNotation: settings.coords,
+    showAnimations: settings.animations,
     animationDurationInMs: 200,
+    lightSquareStyle: { backgroundColor: theme.light },
+    darkSquareStyle: { backgroundColor: theme.dark },
+    lightSquareNotationStyle: { color: theme.dark, fontWeight: 700 },
+    darkSquareNotationStyle: { color: theme.light, fontWeight: 700 },
+    boardStyle: { borderRadius: 6, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.35)" },
   };
 
   return (
@@ -128,11 +149,11 @@ function GameBoard({ boardId = "play-board", fen, orientation = "white", legalMo
       <Chessboard options={{ id: boardId, ...options }} />
       {pendingPromo && (
         <div className="promo-overlay" onClick={() => setPendingPromo(null)}>
-          <div className="promo-box" onClick={(e) => e.stopPropagation()}>
+          <div className="promo-box" role="dialog" aria-label="Elegir pieza de coronación" onClick={(e) => e.stopPropagation()}>
             <p>Coronar como:</p>
             <div className="promo-choices">
               {PROMO_PIECES.map((p) => (
-                <button key={p.code} title={p.name} onClick={() => choosePromotion(p.code)}>
+                <button key={p.code} title={p.name} aria-label={p.name} autoFocus={p.code === "q"} onClick={() => choosePromotion(p.code)}>
                   {PIECE_SYMBOLS[turn][p.code]}
                 </button>
               ))}

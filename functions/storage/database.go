@@ -99,3 +99,6 @@ func migrate(db *sql.DB) error {
 	}
 	return nil
 }
+
+// Migrate aplica las migraciones a una base de datos ya abierta (para tests).
+func Migrate(db *sql.DB) error { return migrate(db) }

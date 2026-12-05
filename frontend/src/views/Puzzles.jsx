@@ -2,11 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import GameBoard from "../assets/components/GameBoard";
 import CoachText from "../assets/components/CoachText";
+import PuzzleGallery from "./PuzzleGallery";
 import {
   ExplainPuzzleMistake, GetPuzzleStats, GetPuzzleThemes, NextPuzzle,
-  PuzzleHint, PuzzleMove, PuzzleReply, PuzzleSolution,
+  PuzzleHint, PuzzleMove, PuzzleReply, PuzzleSolution, StartPuzzle,
 } from "../../wailsjs/go/main/App";
 import { START_FEN, errorText, figurine } from "../utils/chess";
+import { play } from "../utils/sound";
 
 const SETUP_DELAY_MS = 700; // tiempo para ver la jugada del rival
 const REPLY_DELAY_MS = 450;
@@ -24,6 +26,15 @@ function Puzzles({ active }) {
   const [hint, setHint] = useState(null); // { level, bestUci, bestSan, fen }
   const [error, setError] = useState("");
   const seq = useRef(0); // para ignorar animaciones de un puzzle anterior
+  const [mode, setMode] = useState(() => localStorage.getItem("teachess.puzzleMode") ?? "train");
+  const [fromGallery, setFromGallery] = useState(false);
+  const [galleryRefresh, setGalleryRefresh] = useState(0);
+
+  useEffect(() => localStorage.setItem("teachess.puzzleMode", mode), [mode]);
+  // Al terminar un puzzle, la galería tiene que reflejar el nuevo estado.
+  useEffect(() => {
+    if (view?.done) setGalleryRefresh((n) => n + 1);
+  }, [view?.done, view?.id]);
 
   useEffect(() => {
     GetPuzzleThemes().then(setThemes).catch((e) => setError(errorText(e)));
@@ -32,19 +43,31 @@ function Puzzles({ active }) {
 
   useEffect(() => localStorage.setItem("teachess.puzzleTheme", theme), [theme]);
 
-  // Primer puzzle al abrir la pestaña por primera vez.
+  // Primer puzzle al entrenar por primera vez.
   useEffect(() => {
-    if (active && !view && !busy) load(theme);
-  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (active && mode === "train" && !view && !busy) load(theme);
+  }, [active, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function load(th) {
+  function load(th) {
+    setFromGallery(false);
+    return run(() => NextPuzzle(th));
+  }
+
+  // Abre un puzzle concreto: desde la galería o para repetirlo.
+  function openPuzzle(id, gallery = fromGallery) {
+    setMode("train");
+    setFromGallery(gallery);
+    return run(() => StartPuzzle(id));
+  }
+
+  async function run(fetch) {
     const id = ++seq.current;
     setError("");
     setFeedback(null);
     setHint(null);
     setBusy(true);
     try {
-      const v = await NextPuzzle(th);
+      const v = await fetch();
       if (seq.current !== id) return;
       setView(v);
       setStats(v.user);
@@ -76,6 +99,7 @@ function Puzzles({ active }) {
         setView(v);
         setDisplay({ fen: v.wrongFen, lastMove: "", wrong: uci });
         setFeedback({ kind: "wrong", san: v.wrongSan, lines: null, loading: true });
+        play("wrong", 0.12);
         ExplainPuzzleMistake()
           .then((lines) => setFeedback((f) => (f?.san === v.wrongSan ? { ...f, lines, loading: false } : f)))
           .catch(() => setFeedback((f) => (f?.san === v.wrongSan ? { ...f, loading: false } : f)));
@@ -86,6 +110,7 @@ function Puzzles({ active }) {
       setView(v);
       setStats(v.user);
       setFeedback({ kind: "correct" });
+      if (v.result === "solved") play("correct", 0.12);
       if (v.result === "correct") {
         await sleep(REPLY_DELAY_MS);
         if (seq.current !== id) return;
@@ -139,6 +164,28 @@ function Puzzles({ active }) {
       ? [{ startSquare: activeHint.bestUci.slice(0, 2), endSquare: activeHint.bestUci.slice(2, 4), color: "rgba(80, 200, 120, 0.85)" }]
       : [];
 
+  // Atajos: H = pista, N o Intro = siguiente puzzle.
+  const keys = useRef({});
+  keys.current = {
+    hint: myTurn ? handleHint : null,
+    next: view?.done ? () => load(theme) : null,
+    repeat: view?.done ? () => openPuzzle(view.id) : null,
+  };
+  useEffect(() => {
+    if (!active || mode !== "train") return;
+    function onKey(e) {
+      if (e.ctrlKey || e.altKey || e.target.closest?.("input, select, textarea, dialog, button")) return;
+      const k = e.key.toLowerCase();
+      if (k === "h" && keys.current.hint) keys.current.hint();
+      else if (k === "r" && keys.current.repeat) keys.current.repeat();
+      else if ((k === "n" || k === "enter") && keys.current.next) keys.current.next();
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, mode]);
+
   const side = view?.playerColor === "b" ? "negras" : "blancas";
   let status = "Cargando puzzle…";
   if (view && !view.done) {
@@ -149,7 +196,21 @@ function Puzzles({ active }) {
   }
 
   return (
-    <div className="game-layout">
+    <div className="puzzles">
+      <div className="subnav segmented-tabs" role="tablist" aria-label="Modo de puzzles">
+        <button role="tab" aria-selected={mode === "train"} className={mode === "train" ? "selected" : ""} onClick={() => setMode("train")}>
+          🎯 Entrenar
+        </button>
+        <button role="tab" aria-selected={mode === "gallery"} className={mode === "gallery" ? "selected" : ""} onClick={() => setMode("gallery")}>
+          ▦ Galería
+        </button>
+      </div>
+
+      <div hidden={mode !== "gallery"}>
+        <PuzzleGallery themes={themes} active={active && mode === "gallery"} refresh={galleryRefresh} onOpen={(id) => openPuzzle(id, true)} />
+      </div>
+
+    <div className="game-layout" hidden={mode !== "train"}>
       <div className="board-row">
         <GameBoard
           boardId="puzzle-board"
@@ -168,7 +229,7 @@ function Puzzles({ active }) {
       </div>
 
       <aside className="side-panel">
-        <section className="puzzle-rating">
+        <section className="card puzzle-rating">
           <div>
             <p className="muted small">Tu rating de puzzles</p>
             <p className="rating-number">{stats?.rating ?? "—"}</p>
@@ -190,16 +251,22 @@ function Puzzles({ active }) {
           </label>
         </section>
 
-        <section className="info">
-          {view && <p className="level">Puzzle {view.id} · dificultad {view.done ? view.rating : "?"}</p>}
-          {!view?.done && <p className="status">{status}</p>}
+        <section className="card info">
+          {view && <p className="level">Puzzle {view.id} · dificultad {view.done || view.replay ? view.rating : "?"}</p>}
+          {view?.replay && !view.done && <p className="replay-note small">↻ Repetición: no cuenta para el rating.</p>}
+          {!view?.done && (
+            <p className={`status ${feedback?.kind === "wrong" ? "loss" : feedback?.kind === "correct" ? "win" : "turn"}`} role="status">
+              {view && <span className={`turn-dot ${view.playerColor === "b" ? "black" : "white"}`} aria-hidden="true" />}
+              {status}
+            </p>
+          )}
           {error && <p className="error">{error}</p>}
 
           {view?.done && <PuzzleResult view={view} />}
 
           {playing && (
             <div className="actions">
-              <button onClick={handleHint} disabled={!myTurn} title="1ª vez: qué pieza mover. 2ª vez: la jugada.">
+              <button onClick={handleHint} disabled={!myTurn} title="1ª vez: qué pieza mover. 2ª vez: la jugada. (H)">
                 💡 {activeHint?.level === 1 ? "Ver jugada" : "Pista"}
               </button>
               <button onClick={handleSolution} disabled={!view || (busy && !display?.wrong)}>👁 Ver solución</button>
@@ -214,13 +281,19 @@ function Puzzles({ active }) {
           )}
           {view?.done && (
             <div className="actions">
-              <button className="primary" onClick={() => load(theme)}>Siguiente puzzle →</button>
+              <button onClick={() => openPuzzle(view.id)} title="Volver a intentarlo (R)">↻ Repetir</button>
+              <button className="primary large" autoFocus onClick={() => load(theme)} title="Siguiente puzzle (N)">Siguiente puzzle →</button>
+            </div>
+          )}
+          {view?.done && fromGallery && (
+            <div className="actions">
+              <button onClick={() => setMode("gallery")}>▦ Volver a la galería</button>
             </div>
           )}
         </section>
 
         {feedback?.kind === "wrong" && !view?.done && (
-          <section className="coach" style={{ borderLeftColor: "#eb5757" }}>
+          <section className="card coach" style={{ borderLeftColor: "#eb5757" }}>
             <p className="coach-title">
               🎓 <strong>{figurine(feedback.san)}</strong> <span style={{ color: "#eb5757" }}>✗ No es la solución</span>
             </p>
@@ -231,6 +304,7 @@ function Puzzles({ active }) {
           </section>
         )}
       </aside>
+    </div>
     </div>
   );
 }
@@ -259,7 +333,11 @@ function PuzzleResult({ view }) {
           <span className={delta > 0 ? "delta up" : "delta down"}>{delta > 0 ? `+${delta}` : delta}</span>
         )}
       </p>
-      {!view.rated && <p className="muted small">Con pistas no cuenta para el rating.</p>}
+      {!view.rated && (
+        <p className="muted small">
+          {view.replay ? "Era una repetición: no cuenta para el rating." : "Con pistas no cuenta para el rating."}
+        </p>
+      )}
       {sol.length > 0 && (
         <p className="small">
           Solución:{" "}

@@ -42,4 +42,17 @@ func TestPuzzleStats(t *testing.T) {
 	if err != nil || len(ids) != 3 || !ids["a"] {
 		t.Fatalf("ids: %v %v", ids, err)
 	}
+	h, err := PuzzleHistory(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h["a"].Attempts != 2 || h["a"].Status != "solved" || h["a"].Best != "solved" {
+		t.Fatalf("a: %+v", h["a"])
+	}
+	if h["b"].Status != "solved" || h["c"].Status != "hinted" || h["c"].Best != "hinted" || len(h) != 3 {
+		t.Fatalf("historial: %+v", h)
+	}
+	if h["a"].LastID <= h["c"].LastID {
+		t.Fatalf("orden: %+v", h)
+	}
 }
