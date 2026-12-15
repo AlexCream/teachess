@@ -23,6 +23,7 @@ functions/
   bot/                Stockfish process and UCI communication
   coach/              move classification and explanations
   analisis/           game analysis
+  gameplay/           game rules and state
   openings/           opening recognition (data from Lichess)
   puzzles/            puzzle selection and rating
   lessons/            lessons and exercises
